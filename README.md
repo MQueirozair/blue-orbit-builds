@@ -1,6 +1,6 @@
 # MRQ Cifras — cifras sem interrupção
 
-App de cifras, repertórios e ensaios para **web, Windows e macOS**, reconstruído em clean-room a partir do nosso próprio mapa de produto em `../replica/`. Nenhum código, asset, logo, texto licenciado ou credencial de terceiros foi copiado. Nome, paleta e conteúdo de exemplo são próprios.
+App de cifras, repertórios e ensaios para **web, Windows, macOS, Android e iOS**, reconstruído em clean-room a partir do nosso próprio mapa de produto em `../replica/`. Nenhum código, asset, logo, texto licenciado ou credencial de terceiros foi copiado. Nome, paleta e conteúdo de exemplo são próprios.
 
 ## Rodar
 
@@ -14,7 +14,22 @@ npm run dist:win   # instalador NSIS (Windows)
 npm run dist:mac   # .dmg/.app (macOS, requer runner macOS)
 npm run icons      # regenera build/icons/*.ico e *.icns do favicon.svg
 npm run db:local   # recria data/mrq-cifras-local.db com dados fictícios
+npm run cap:sync   # copia dist/ para android/ e ios/
+npm run cap:android # abre o projeto Android no Android Studio
+npm run cap:ios    # abre o projeto iOS no Xcode (somente macOS)
 ```
+
+## Apps mobile
+
+Os projetos `android/` e `ios/` foram gerados pelo Capacitor (`com.mrq.cifras`). O banco do app é um SQLite local (`mrq-cifras.db`) na área privada do dispositivo; a web usa IndexedDB e o Electron usa `mrq-cifras.sqlite`. O adaptador é escolhido em tempo de execução: Capacitor → Electron → navegador.
+
+```bash
+npm run build
+npm run cap:sync
+npm run cap:android   # ou abra ios/App/App.xcworkspace no Xcode
+```
+
+O build e a assinatura iOS exigem **macOS** com Xcode; o projeto iOS pode ser gerado no Windows, mas não compilado aqui. Antes de publicar, configure o `clientId` do Google Drive em `capacitor.config.ts` (ou variável do host) — nenhuma credencial fica no bundle.
 
 ## Banco local de teste
 

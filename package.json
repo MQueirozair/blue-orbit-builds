@@ -13,10 +13,18 @@
     "dist:win": "electron-builder --win",
     "dist:mac": "electron-builder --mac",
     "icons": "node scripts/make-icons.mjs",
-    "db:local": "python scripts/make-local-db.py"
+    "db:local": "python scripts/make-local-db.py",
+    "cap:sync": "cap sync",
+    "cap:android": "cap open android",
+    "cap:ios": "cap open ios"
   },
   "main": "electron/main.cjs",
   "dependencies": {
+    "@capacitor-community/sqlite": "^8.1.1",
+    "@capacitor/android": "^8.6.2",
+    "@capacitor/cli": "^8.6.2",
+    "@capacitor/core": "^8.6.2",
+    "@capacitor/ios": "^8.6.2",
     "idb-keyval": "^6.3.0",
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
@@ -29,6 +37,7 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "astral-regex": "^2.0.0",
     "autoprefixer": "^10.4.20",
     "electron": "^33.2.0",
     "electron-builder": "^25.1.8",
