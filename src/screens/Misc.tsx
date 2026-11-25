@@ -15,11 +15,22 @@ export function Groups() {
   const db = useDb()
   const toast = useToast()
   const [openId, setOpenId] = useState<string | null>(null)
+  const [newName, setNewName] = useState('')
+  const [newMembers, setNewMembers] = useState('1')
   const group = db.groups.find((g) => g.id === openId)
   const shared = group ? db.repertoires.filter((r) => r.groupId === group.id) : []
   const sharedSongs = new Set(shared.flatMap((r) => r.songs.map((s) => s.songId)))
 
   return <div><PageTitle title="Meus grupos" subtitle="Equipes, coros e comunidades que compartilham cifras." />
+    <Card className="mb-3 grid gap-3 p-4 md:grid-cols-3">
+      <Field label="Nome do grupo" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nome da equipe" />
+      <Field label="Membros" type="number" min={1} value={newMembers} onChange={(e) => setNewMembers(e.target.value)} />
+      <Button variant="primary" disabled={!newName.trim()} onClick={() => {
+        store.addGroup({ name: newName.trim(), members: Math.max(1, Number(newMembers) || 1), status: 'active', description: 'Grupo criado neste dispositivo.' })
+        setNewName(''); setNewMembers('1')
+        toast('success', 'Grupo criado neste dispositivo.')
+      }}>Novo grupo</Button>
+    </Card>
     <div className="grid gap-3 md:grid-cols-2">
       {db.groups.map((g) => <Card key={g.id} className="p-4">
         <div className="flex items-start justify-between"><h2 className="text-lg font-semibold">{g.name}</h2><span className="chip text-success">{g.status === 'active' ? 'Ativo' : g.status}</span></div>
@@ -48,6 +59,94 @@ export function Groups() {
         <p className="text-xs text-muted">Números calculados dos dados deste dispositivo. A lista nominal de membros e a agenda dependem do backend.</p>
       </div>}
     </Modal>
+  </div>
+}
+
+function LocalRows({ rows, render }: { rows: Record<string, unknown>[]; render: (row: Record<string, unknown>) => ReactNode }) {
+  if (!rows.length) return <EmptyState title="Nada cadastrado" body="Use o formulário acima para adicionar o primeiro item." />
+  return <ul className="divide-y divide-border">{rows.map((row, i) => (
+    <li key={String(row.id ?? i)} className="py-2 text-sm">{render(row)}</li>
+  ))}</ul>
+}
+
+export function GroupScale() {
+  const db = useDb()
+  const toast = useToast()
+  const [volunteer, setVolunteer] = useState('')
+  const [role, setRole] = useState('')
+  const [date, setDate] = useState('')
+  const rows = (db.sync.extraTables?.scale ?? []) as Record<string, unknown>[]
+  return <div><PageTitle title="Escala de voluntários" subtitle="Escala local de músicos e vocalistas por data." />
+    <Card className="mb-3 grid gap-3 p-4 md:grid-cols-4">
+      <Field label="Voluntário" value={volunteer} onChange={(e) => setVolunteer(e.target.value)} placeholder="Nome do voluntário" />
+      <Field label="Função" value={role} onChange={(e) => setRole(e.target.value)} placeholder="Vocal, violão, teclado..." />
+      <Field label="Data" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      <Button variant="primary" disabled={!volunteer.trim()} onClick={() => {
+        store.addExtraRow('scale', { volunteer: volunteer.trim(), role: role.trim() || 'Músico', date })
+        setVolunteer(''); setRole(''); setDate('')
+        toast('success', 'Voluntário adicionado à escala.')
+      }}>Adicionar à escala</Button>
+    </Card>
+    <Card className="p-4"><h2 className="mb-2 text-lg font-semibold">Escala ({rows.length})</h2>
+      <LocalRows rows={rows} render={(row) => <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-medium">{String(row.volunteer ?? '')}</span>
+        <span className="text-xs text-muted">{String(row.role ?? '')}{row.date ? ` · ${String(row.date)}` : ''}</span>
+      </div>} />
+    </Card>
+  </div>
+}
+
+export function GroupAgenda() {
+  const db = useDb()
+  const toast = useToast()
+  const [title, setTitle] = useState('')
+  const [date, setDate] = useState('')
+  const [place, setPlace] = useState('')
+  const rows = (db.sync.extraTables?.agenda ?? []) as Record<string, unknown>[]
+  return <div><PageTitle title="Agenda do grupo" subtitle="Compromissos e eventos salvos neste dispositivo." />
+    <Card className="mb-3 grid gap-3 p-4 md:grid-cols-4">
+      <Field label="Compromisso" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Culto de domingo" />
+      <Field label="Data" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      <Field label="Local" value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Onde acontece" />
+      <Button variant="primary" disabled={!title.trim()} onClick={() => {
+        store.addExtraRow('agenda', { title: title.trim(), date, place: place.trim() })
+        setTitle(''); setDate(''); setPlace('')
+        toast('success', 'Compromisso adicionado à agenda.')
+      }}>Novo compromisso</Button>
+    </Card>
+    <Card className="p-4"><h2 className="mb-2 text-lg font-semibold">Compromissos ({rows.length})</h2>
+      <LocalRows rows={rows} render={(row) => <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-medium">{String(row.title ?? '')}</span>
+        <span className="text-xs text-muted">{[row.date, row.place].filter(Boolean).map(String).join(' · ')}</span>
+      </div>} />
+    </Card>
+  </div>
+}
+
+export function VirtualRehearsal() {
+  const db = useDb()
+  const toast = useToast()
+  const [title, setTitle] = useState('')
+  const [date, setDate] = useState('')
+  const [link, setLink] = useState('')
+  const rows = (db.sync.extraTables?.rehearsals ?? []) as Record<string, unknown>[]
+  return <div><PageTitle title="Ensaio virtual" subtitle="Encontros remotos com link e data, salvos localmente." />
+    <Card className="mb-3 grid gap-3 p-4 md:grid-cols-4">
+      <Field label="Título do ensaio" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Ensaio geral" />
+      <Field label="Data" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      <Field label="Link da sala" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://..." />
+      <Button variant="primary" disabled={!title.trim()} onClick={() => {
+        store.addExtraRow('rehearsals', { title: title.trim(), date, link: link.trim() })
+        setTitle(''); setDate(''); setLink('')
+        toast('success', 'Ensaio virtual criado.')
+      }}>Novo ensaio</Button>
+    </Card>
+    <Card className="p-4"><h2 className="mb-2 text-lg font-semibold">Ensaios ({rows.length})</h2>
+      <LocalRows rows={rows} render={(row) => <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-medium">{String(row.title ?? '')}</span>
+        <span className="text-xs text-muted">{[row.date, row.link].filter(Boolean).map(String).join(' · ')}</span>
+      </div>} />
+    </Card>
   </div>
 }
 

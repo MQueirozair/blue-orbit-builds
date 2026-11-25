@@ -13,7 +13,8 @@ import Shared from './screens/Shared'
 import { Privacy, Terms } from './screens/Legal'
 import {
   AISongFinder, Account, Admin, Bible, Chat, ChordDictionary, Devotional, Gallery,
-  GenericScreen, Groups, HarmonyGenerator, Help, Importer, Polls, Transcriber, TransposeTool,
+  GenericScreen, GroupAgenda, GroupScale, Groups, HarmonyGenerator, Help, Importer, Polls,
+  Transcriber, TransposeTool, VirtualRehearsal,
 } from './screens/Misc'
 import { Button } from './components/ui'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -53,9 +54,9 @@ export default function App() {
         <Route path="/admin" element={<Admin />} />
         <Route path="/help" element={<Help />} />
         <Route path="/gallery" element={<Gallery />} />
-        <Route path="/scale" element={<GenericScreen title="Escala de voluntários" icon={Music2} />} />
-        <Route path="/agenda" element={<GenericScreen title="Agenda do grupo" icon={Music2} />} />
-        <Route path="/rehearsal" element={<GenericScreen title="Ensaio virtual" icon={Music2} />} />
+        <Route path="/scale" element={<GroupScale />} />
+        <Route path="/agenda" element={<GroupAgenda />} />
+        <Route path="/rehearsal" element={<VirtualRehearsal />} />
         <Route path="/design" element={<Design />} />
         <Route path="/privacidade" element={<Privacy />} />
         <Route path="/termos" element={<Terms />} />

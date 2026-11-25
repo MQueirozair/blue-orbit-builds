@@ -187,6 +187,22 @@ export const store = {
     const c: Comment = { id: uid(), songId, author: state.user.name, body, createdAt: now() }
     mutate((d) => { d.comments.unshift(c) }, [op('comments', c.id)])
   },
+  addGroup(input: Omit<Group, 'id' | 'updatedAt'>) {
+    const group: Group = { ...input, id: uid(), updatedAt: now() }
+    return mutate((d) => { d.groups.unshift(group) }, [op('groups', group.id)]) ? group : null
+  },
+  /** Linhas de tabelas auxiliares (escala, agenda, ensaios): persistem no banco e no mestre. */
+  extraRows(table: string): Record<string, unknown>[] {
+    const rows = state.sync.extraTables?.[table]
+    return Array.isArray(rows) ? rows as Record<string, unknown>[] : []
+  },
+  addExtraRow(table: string, row: Record<string, unknown>) {
+    return mutate((d) => {
+      d.sync.extraTables ??= {}
+      const rows = d.sync.extraTables[table] ??= []
+      rows.push({ ...row, id: row.id || uid(), createdAt: row.createdAt || now(), updatedAt: now() })
+    })
+  },
   exportJson() { return JSON.stringify(state, null, 2) },
   importJson(raw: string) {
     const parsed = JSON.parse(raw) as DB
