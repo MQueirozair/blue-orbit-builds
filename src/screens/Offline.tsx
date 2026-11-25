@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Database, Download, HardDrive, Upload, WifiOff } from 'lucide-react'
+import { Cloud, Database, Download, HardDrive, Upload, WifiOff } from 'lucide-react'
 import { useDb, store, useStorageError, STORAGE_LIMIT_BYTES } from '../lib/store'
 import { Button, Card, PageTitle, useToast } from '../components/ui'
+import SyncBadge from '../components/SyncBadge'
 
 export default function Offline() {
   const db = useDb()
@@ -55,6 +56,11 @@ export default function Offline() {
         </ul>
       </Card>
     </div>
+    <Card className="p-4 mt-4">
+      <h2 className="mb-2 flex items-center gap-2 text-lg font-semibold"><Cloud size={18} className="text-accent" /> Sincronização com o Drive</h2>
+      <p className="mb-3 text-sm text-muted">Suas edições offline ficam na fila e sobem para o Google Drive quando a conexão volta.</p>
+      <SyncBadge />
+    </Card>
     <div className="mt-4">
       <div className="mb-2 flex gap-2">
         <button className={`chip ${tab === 'repertoires' ? 'section-active !border-accent !text-accent' : ''}`} onClick={() => setTab('repertoires')}>Repertórios</button>
