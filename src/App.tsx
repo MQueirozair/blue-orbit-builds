@@ -65,7 +65,7 @@ export default function App() {
       </ErrorBoundary>
     </main>
     {!isLanding && <footer className="border-t border-border px-4 py-4 text-center text-xs text-muted">
-      MRQ Cifras · cifras sem interrupção · <Link className="link" to="/landing">Landing page</Link> · <Link className="link" to="/privacidade">Privacidade</Link> · <Link className="link" to="/termos">Termos</Link> · <Link className="link" to="/design">Design system</Link>
+      MRQ Cifras · a música continua · <Link className="link" to="/landing">Landing page</Link> · <Link className="link" to="/privacidade">Privacidade</Link> · <Link className="link" to="/termos">Termos</Link> · <Link className="link" to="/design">Design system</Link>
     </footer>}
   </div>
 }

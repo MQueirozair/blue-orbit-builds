@@ -1,4 +1,4 @@
-# MRQ Cifras — cifras sem interrupção
+# MRQ Cifras — a música continua
 
 App de cifras, repertórios e ensaios para **web, Windows, macOS, Android e iOS**, reconstruído em clean-room a partir do nosso próprio mapa de produto em `../replica/`. Nenhum código, asset, logo, texto licenciado ou credencial de terceiros foi copiado. Nome, paleta e conteúdo de exemplo são próprios.
 
@@ -50,7 +50,7 @@ O `.env` deste diretório contém apenas valores locais de teste (`DATABASE_URL`
 - Repertórios: criar/editar, categoria, data/local/líder, tags, compartilhamento público/grupo, adicionar e reordenar músicas, transposição por música e global, preview transposto, apresentar (setlist/pedal), baixar JSON.
 - Offline: dados no dispositivo, indicador de uso (limite 5 MB), backup e restauração de JSON.
 - Groups, conta, transpositor, dicionário de acordes, Bíblia (conteúdo de domínio público), devocional, enquetes, chat, admin, ajuda e galeria.
-- `/landing`: página de apresentação com o ângulo “tocar sem interrupção”, screenshot real, preço e FAQ.
+- `/landing`: página de apresentação com o ângulo “a música continua”, screenshot real, preço e FAQ.
 - `/design`: galeria de primitivos e estados.
 
 ## Stack

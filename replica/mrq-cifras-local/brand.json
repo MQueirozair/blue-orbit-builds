@@ -1,0 +1,5 @@
+{
+  "avoid": ["Nota Franca", "notafranca", "Cifras sem interrupção"],
+  "domains": ["notafranca.com", "notafranca.com.br"],
+  "colors": ["#A78BFA"]
+}

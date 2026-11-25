@@ -235,7 +235,7 @@ export default function Landing() {
       </main>
 
       <footer className="border-t border-border px-5 py-6 text-center text-xs text-muted">
-        MRQ Cifras · cifras sem interrupção · <Link className="link" to="/home">Abrir o acervo</Link> · <Link className="link" to="/privacidade">Privacidade</Link> · <Link className="link" to="/termos">Termos</Link>
+        MRQ Cifras · a música continua · <Link className="link" to="/home">Abrir o acervo</Link> · <Link className="link" to="/privacidade">Privacidade</Link> · <Link className="link" to="/termos">Termos</Link>
       </footer>
     </div>
   )
