@@ -330,29 +330,40 @@ export function Devotional() {
 }
 
 export function Polls() {
-  const [voted, setVoted] = useState<number | null>(null)
+  const db = useDb()
   const toast = useToast()
+  const votes = store.extraRows('pollVotes')
+  const mine = votes.find((v) => v.user === db.user.email)
+  const voted = typeof mine?.optionIndex === 'number' ? mine.optionIndex as number : null
+  const options = ['Sexta, 19h', 'Sábado, 15h', 'Domingo, 8h']
   return <div><PageTitle title="Enquetes" subtitle="Participe das decisões da comunidade." />
     <Card className="max-w-2xl p-5"><h2 className="text-lg font-semibold">Qual horário funciona melhor para o ensaio?</h2>
-      {['Sexta, 19h', 'Sábado, 15h', 'Domingo, 8h'].map((opt, i) => <button key={opt} disabled={voted !== null} onClick={() => { setVoted(i); toast('success', 'Voto registrado.') }}
-        className={`mb-2 flex w-full items-center justify-between rounded-sm border px-3 py-2 text-left text-sm ${voted === i ? 'border-accent text-accent' : 'border-border hover:border-border-input'}`}>
-        {opt}<span>{voted !== null ? `${[42, 35, 23][i]}%` : <Vote size={14} />}</span>
-      </button>)}
-      {voted === null && <p className="mt-2 text-xs text-muted">Um voto por conta.</p>}
+      {options.map((opt, i) => {
+        const count = votes.filter((v) => v.optionIndex === i).length
+        const pct = votes.length ? Math.round((count / votes.length) * 100) : 0
+        return <button key={opt} disabled={voted !== null} onClick={() => {
+          store.addExtraRow('pollVotes', { pollId: 'ensaio-horario', optionIndex: i, user: db.user.email })
+          toast('success', 'Voto registrado neste dispositivo.')
+        }} className={`mb-2 flex w-full items-center justify-between rounded-sm border px-3 py-2 text-left text-sm ${voted === i ? 'border-accent text-accent' : 'border-border hover:border-border-input'}`}>
+          {opt}<span>{voted !== null ? `${pct}%` : <Vote size={14} />}</span>
+        </button>
+      })}
+      {voted === null && <p className="mt-2 text-xs text-muted">Um voto por conta neste dispositivo.</p>}
     </Card>
   </div>
 }
 
 export function Chat() {
-  const [messages, setMessages] = useState([{ from: 'Ana', body: 'Conseguimos ensaiar o novo repertório sábado?' }])
+  const db = useDb()
   const [text, setText] = useState('')
-  return <div><PageTitle title="Chat" subtitle="Conversas com sua equipe." />
+  const messages = store.extraRows('chatMessages').map((r) => ({ from: String(r.from ?? ''), body: String(r.body ?? '') }))
+  return <div><PageTitle title="Chat" subtitle="Conversas com sua equipe, salvas neste dispositivo." />
     <Card className="flex h-[520px] max-w-3xl flex-col">
       <div className="scrollbar flex-1 space-y-2 overflow-y-auto p-4">
         {messages.map((m, i) => <div key={i} className="rounded-md bg-surface-2 p-2 text-sm"><strong className="text-accent">{m.from}:</strong> {m.body}</div>)}
         {!messages.length && <p className="text-sm text-muted">Nenhuma mensagem ainda.</p>}
       </div>
-      <form className="flex gap-2 border-t border-border p-3" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { setMessages([...messages, { from: 'Você', body: text.trim() }]); setText('') } }}>
+      <form className="flex gap-2 border-t border-border p-3" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { store.addExtraRow('chatMessages', { from: db.user.name, body: text.trim() }); setText('') } }}>
         <input className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder="Escreva uma mensagem" aria-label="Mensagem" />
         <Button variant="primary" type="submit"><Send size={15} /> Enviar</Button>
       </form>
