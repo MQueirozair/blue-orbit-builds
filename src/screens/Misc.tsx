@@ -11,6 +11,26 @@ function Placeholder({ title, description, children }: { title: string; descript
   </div>
 }
 
+const CONTENT_FILES = import.meta.glob('../../data/content/*.{json,md,txt}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+
+function userContent(pattern: RegExp): unknown | null {
+  const entry = Object.entries(CONTENT_FILES).find(([path]) => pattern.test(path))
+  if (!entry) return null
+  try { return JSON.parse(entry[1]) as unknown } catch { return entry[1] }
+}
+
+function CredentialNotice() {
+  return <p className="rounded-sm border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
+    Credencial do serviço não configurada neste host. Nenhuma chamada externa é feita sem configuração no ambiente de hospedagem.
+  </p>
+}
+
+function MissingContent({ file }: { file: string }) {
+  return <Card className="p-6"><h2 className="text-lg font-semibold">Conteúdo não fornecido</h2>
+    <p className="mt-2 text-sm text-muted">Adicione seus arquivos em <code>data/content/{file}</code> para usar esta área. Nenhum texto de terceiros é incluído no aplicativo.</p>
+  </Card>
+}
+
 export function Groups() {
   const db = useDb()
   const toast = useToast()
@@ -241,10 +261,10 @@ export function ChordDictionary() {
 
 export function HarmonyGenerator() {
   const [prompt, setPrompt] = useState('')
-  const toast = useToast()
   return <Placeholder title="Gerador de Harmonia" description="Sugestões de progressões a partir de uma ideia musical."><div className="space-y-3">
+    <CredentialNotice />
     <Textarea label="Descreva o clima da música" rows={5} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Ex.: uma balada suave em tom menor, com resolução alegre" />
-    <Button variant="primary" disabled={!prompt.trim()} onClick={() => toast('info', 'Conecte um provedor de IA próprio para gerar progressões.')}><Sparkles size={15} /> Gerar Harmonias</Button>
+    <Button variant="primary" disabled><Sparkles size={15} /> Gerar Harmonias</Button>
   </div></Placeholder>
 }
 
@@ -252,29 +272,32 @@ export function AISongFinder() {
   const [tab, setTab] = useState('search')
   return <div><PageTitle title="Buscador de Músicas com IA" subtitle="Encontre, melhore e gere cifras." actions={<span className="chip !border-accent !text-accent">PRO</span>} />
     <Tabs value={tab} onChange={setTab} tabs={[{ id: 'search', label: 'Busca Inteligente' }, { id: 'lyrics', label: 'Melhorar Letras' }, { id: 'chords', label: 'Gerar Cifras' }]} />
-    <Card className="p-4"><Field placeholder="Digite o que você procura" aria-label="Buscar" /><div className="mt-3"><Button variant="primary">Buscar</Button></div></Card>
+    <Card className="p-4 space-y-3"><CredentialNotice /><Field placeholder="Digite o que você procura" aria-label="Buscar" /><div><Button variant="primary" disabled>Buscar</Button></div></Card>
   </div>
 }
 
+type BibleData = { books?: Record<string, Record<string, Array<{ n: number; text: string }>>> }
+
 export function Bible() {
-  const books = ['Gênesis', 'Êxodo', 'Salmos', 'Provérbios', 'Isaías', 'Mateus', 'João', 'Romanos', 'Apocalipse']
-  const [book, setBook] = useState('João')
+  const raw = userContent(/bible|biblia/i)
+  const data = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as BibleData : null
+  const books = Object.keys(data?.books ?? {})
+  const [book, setBook] = useState(books[0] ?? '')
   const [chapter, setChapter] = useState('1')
   const [favs, setFavs] = useState<string[]>([])
-  const verses = [
-    { n: 1, text: 'No princípio era o Verbo, e o Verbo estava com Deus, e o Verbo era Deus.' },
-    { n: 2, text: 'Ele estava no princípio com Deus.' },
-    { n: 3, text: 'Todas as coisas foram feitas por ele, e sem ele nada do que foi feito se fez.' },
-  ]
-  const key = (n: number) => `${book} ${chapter}:${n}`
+  if (!data || !books.length) return <div><PageTitle title="Bíblia Sagrada" subtitle="Leitor com versículos favoritos." /><MissingContent file="bible.json" /></div>
+  const chapters = Object.keys(data.books?.[book] ?? {})
+  const activeChapter = chapters.includes(chapter) ? chapter : chapters[0] ?? '1'
+  const verses = data.books?.[book]?.[activeChapter] ?? []
+  const key = (n: number) => `${book} ${activeChapter}:${n}`
   return <div><PageTitle title="Bíblia Sagrada" subtitle="Leitor com versículos favoritos." />
     <Card className="mb-3 flex flex-wrap gap-3 p-3">
-      <Select aria-label="Livro" value={book} onChange={(e) => setBook(e.target.value)}>{books.map((b) => <option key={b}>{b}</option>)}</Select>
-      <Select aria-label="Capítulo" value={chapter} onChange={(e) => setChapter(e.target.value)}>{Array.from({ length: 10 }, (_, i) => String(i + 1)).map((c) => <option key={c}>{c}</option>)}</Select>
-      <span className="self-center text-xs text-muted">Conteúdo de exemplo, de domínio público.</span>
+      <Select aria-label="Livro" value={book} onChange={(e) => { setBook(e.target.value); setChapter('1') }}>{books.map((b) => <option key={b}>{b}</option>)}</Select>
+      <Select aria-label="Capítulo" value={activeChapter} onChange={(e) => setChapter(e.target.value)}>{chapters.map((c) => <option key={c}>{c}</option>)}</Select>
+      <span className="self-center text-xs text-muted">Conteúdo fornecido pelo usuário em data/content/.</span>
     </Card>
     <div className="grid gap-4 lg:grid-cols-3"><Card className="space-y-3 p-5 lg:col-span-2">
-      <h2 className="text-lg font-semibold">{book} {chapter}</h2>
+      <h2 className="text-lg font-semibold">{book} {activeChapter}</h2>
       {verses.map((v) => <div key={v.n} className="flex gap-3 border-b border-border pb-3">
         <button aria-label={`Favoritar versículo ${v.n}`} className="text-warning" onClick={() => setFavs(favs.includes(key(v.n)) ? favs.filter((x) => x !== key(v.n)) : [...favs, key(v.n)])}>{favs.includes(key(v.n)) ? '⭐' : '☆'}</button>
         <p className="text-sm"><span className="mr-1 font-semibold text-accent">{v.n}</span>{v.text}</p>
@@ -285,15 +308,23 @@ export function Bible() {
   </div>
 }
 
+type DevotionalDay = { title: string; reference?: string; body: string; prayer?: string; question?: string }
+type DevotionalData = { days?: DevotionalDay[] }
+
 export function Devotional() {
-  const [day, setDay] = useState(3)
-  return <div><PageTitle title="Devocional do dia" subtitle={`Dia ${day} de 365`} actions={<div className="flex gap-2"><Button size="sm" disabled={day === 1} onClick={() => setDay(day - 1)}>Dia Anterior</Button><Button size="sm" onClick={() => setDay(day + 1)}>Próximo Dia</Button></div>} />
-    <Card className="max-w-3xl space-y-3 p-6"><p className="text-xs uppercase tracking-wide text-info">Reflexão {day}</p>
-      <h2 className="text-xl font-bold">O cuidado que transforma</h2><p className="text-sm text-muted">Salmo 34:18</p>
-      <p>“O Senhor está perto dos que têm o coração quebrantado.”</p>
-      <p className="text-sm">Há dias em que a força não vem da pressa, mas da presença. Reserve alguns minutos para ouvir, respirar e recomeçar.</p>
-      <p className="text-sm"><strong>Oração:</strong> Senhor, ajuda-me a caminhar com atenção e bondade hoje. Amém.</p>
-      <p className="text-sm"><strong>Para pensar:</strong> quem precisa de um gesto simples seu nesta semana?</p>
+  const raw = userContent(/devotional|devocional/i)
+  const data = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as DevotionalData : null
+  const days = data?.days ?? []
+  const [index, setIndex] = useState(0)
+  if (!days.length) return <div><PageTitle title="Devocional do dia" subtitle="Reflexões fornecidas pelo usuário." /><MissingContent file="devotional.json" /></div>
+  const safe = Math.min(index, days.length - 1)
+  const day = days[safe]
+  return <div><PageTitle title="Devocional do dia" subtitle={`Dia ${safe + 1} de ${days.length}`} actions={<div className="flex gap-2"><Button size="sm" disabled={safe === 0} onClick={() => setIndex(safe - 1)}>Dia Anterior</Button><Button size="sm" disabled={safe === days.length - 1} onClick={() => setIndex(safe + 1)}>Próximo Dia</Button></div>} />
+    <Card className="max-w-3xl space-y-3 p-6"><p className="text-xs uppercase tracking-wide text-info">Reflexão {safe + 1}</p>
+      <h2 className="text-xl font-bold">{day.title}</h2>{day.reference && <p className="text-sm text-muted">{day.reference}</p>}
+      <p className="text-sm">{day.body}</p>
+      {day.prayer && <p className="text-sm"><strong>Oração:</strong> {day.prayer}</p>}
+      {day.question && <p className="text-sm"><strong>Para pensar:</strong> {day.question}</p>}
     </Card>
   </div>
 }
@@ -368,17 +399,18 @@ export function Help() {
 }
 
 export function Importer() { return <Placeholder title="Busca de cifras na web" description="Importe cifras de fontes públicas com alinhamento de acordes e letra.">
-  <Field placeholder="Artista e música" aria-label="Artista e música" /><div className="mt-3"><Button variant="primary"><Search size={15} /> Buscar</Button></div>
+  <div className="space-y-3"><CredentialNotice /><Field placeholder="Artista e música" aria-label="Artista e música" /><div><Button variant="primary" disabled><Search size={15} /> Buscar</Button></div></div>
 </Placeholder> }
 
 export function Transcriber() { return <div><PageTitle title="Transcritor Musical" subtitle="Transcreva áudio para cifras." actions={<span className="chip !border-accent !text-accent">PRO</span>} />
+  <div className="mb-4"><CredentialNotice /></div>
   <div className="grid gap-4 md:grid-cols-2">
     <Card className="flex min-h-60 flex-col items-center justify-center gap-2 border-2 border-dashed border-border-input p-6 text-center">
       <Upload size={32} className="text-muted" /><p className="font-medium">Arraste um arquivo MP3, WAV ou OGG</p><p className="text-xs text-muted">Até 100 MB</p>
-      <label className="btn-secondary mt-2 cursor-pointer">Escolher arquivo<input type="file" accept="audio/*" className="hidden" /></label>
+      <label className="btn-secondary mt-2 cursor-not-allowed opacity-60">Escolher arquivo<input type="file" accept="audio/*" className="hidden" disabled /></label>
     </Card>
     <Card className="p-5"><h2 className="text-lg font-semibold">Controles</h2><p className="mt-2 text-sm text-muted">Velocidade 0,25× a 2× · marcadores (M) · loops A–B · atalhos de teclado.</p>
-      <div className="mt-3 flex flex-wrap gap-2">{['0.25×', '0.5×', '1×', '1.5×', '2×'].map((s) => <button key={s} className="chip">{s}</button>)}</div>
+      <div className="mt-3 flex flex-wrap gap-2">{['0.25×', '0.5×', '1×', '1.5×', '2×'].map((s) => <button key={s} className="chip" disabled>{s}</button>)}</div>
     </Card>
   </div>
 </div> }
