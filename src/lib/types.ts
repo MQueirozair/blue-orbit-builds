@@ -44,7 +44,11 @@ export type Group = {
   description: string
 }
 
-export type Note = { songId: string; userId: string; body: string }
+export type Note = { id: string; songId: string; userId: string; body: string }
+
+export type EntityName = 'songs' | 'repertoires' | 'groups' | 'notes' | 'comments' | 'user'
+export type SyncOp = { id: string; entity: EntityName; recordId: string; kind: 'upsert' | 'delete'; at: string }
+export type SyncMeta = { lastMasterUpdatedAt?: string; revisionId?: string }
 export type Comment = { id: string; songId: string; author: string; body: string; createdAt: string }
 
 export type UserProfile = {
@@ -68,6 +72,8 @@ export type DB = {
   comments: Comment[]
   zoomLocked: boolean
   user: UserProfile
+  pending: SyncOp[]
+  sync: SyncMeta
 }
 
 export const uid = () => Math.random().toString(36).slice(2, 10)

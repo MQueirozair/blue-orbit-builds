@@ -33,14 +33,17 @@ function seed(): DB {
     { id: uid(), name: 'Equipe Amanhecer', status: 'active', members: 12, description: 'Músicos e vocalistas do culto da manhã.' },
     { id: uid(), name: 'Coro Cintilação', status: 'active', members: 9, description: 'Encontros semanais de canto coral.' },
   ]
-  return { songs, repertoires: reps, groups, notes: [], comments: [], zoomLocked: true, user: { name: 'Músico', email: 'musico@mrqcifras.local', role: 'user' } }
+  return { songs, repertoires: reps, groups, notes: [], comments: [], zoomLocked: true, user: { name: 'Músico', email: 'musico@mrqcifras.local', role: 'user' }, pending: [], sync: {} }
 }
 
 function migrate(parsed: DB): DB {
   return {
     ...parsed,
     songs: parsed.songs.map((s) => ({ ...s, status: s.status || 'ready' })),
+    notes: parsed.notes.map((n) => ({ ...n, id: n.id || uid() })),
     user: { ...parsed.user, name: parsed.user?.name || 'Músico', email: parsed.user?.email || 'musico@mrqcifras.local', role: parsed.user?.role || 'user' },
+    pending: parsed.pending || [],
+    sync: parsed.sync || {},
   }
 }
 
@@ -142,7 +145,7 @@ export const store = {
     patch((d) => {
       const n = d.notes.find((x) => x.songId === songId)
       if (n) n.body = body
-      else d.notes.push({ songId, userId: d.user.email, body })
+      else d.notes.push({ id: uid(), songId, userId: d.user.email, body })
     })
   },
   addComment(songId: string, body: string) {
