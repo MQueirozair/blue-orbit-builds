@@ -1,3 +1,4 @@
+import { emptyDb } from '../db/repository'
 import { store } from '../store'
 import { DriveConflictError, createBackupCopy, downloadMaster, uploadMaster } from './drive'
 import { mergeSnapshots } from './merge'
@@ -32,7 +33,7 @@ export async function syncNow(): Promise<SyncResult> {
   try {
     const session = await authorize()
     let remote = await downloadMaster(session)
-    if (!remote) remote = { db: (await import('../db')).emptyDb(), revisionId: '' }
+    if (!remote) remote = { db: emptyDb(), revisionId: '' }
 
     let revisionId = remote.revisionId
     let merged = mergeSnapshots(store.get(), remote.db)
