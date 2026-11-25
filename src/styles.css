@@ -1,0 +1,42 @@
+@import './design/tokens.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-sm px-3 py-2 text-sm font-semibold transition-colors duration-fast disabled:cursor-not-allowed disabled:opacity-40; }
+  .btn-primary { @apply btn bg-accent text-on-accent hover:opacity-90; }
+  .btn-secondary { @apply btn bg-surface-2 text-text border border-border hover:border-border-input; }
+  .btn-ghost { @apply btn text-muted hover:bg-surface-2 hover:text-text; }
+  .btn-danger { @apply btn bg-danger/15 text-danger border border-danger/40 hover:bg-danger/25; }
+  .field { @apply w-full rounded-sm border border-border-input bg-surface px-3 py-2 text-sm text-text placeholder:text-muted/70 focus:border-accent focus:outline-none; }
+  .card { @apply rounded-lg border border-border bg-surface shadow-card; }
+  .chip { @apply inline-flex items-center gap-1 rounded-pill border border-border bg-surface-2 px-2 py-1 text-xs text-muted; }
+  .th { @apply px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-muted; }
+  .td { @apply px-3 py-2 text-sm align-top; }
+  .link { @apply text-accent hover:underline; }
+}
+
+.scrollbar::-webkit-scrollbar { width: 10px; height: 10px; }
+.scrollbar::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 8px; }
+.scrollbar::-webkit-scrollbar-track { background: transparent; }
+
+.chord-token { color: var(--color-accent); font-weight: 600; }
+.chord-sheet { white-space: pre; tab-size: 2; font-family: var(--font-mono); font-size: 14px; line-height: 21px; }
+.section-active { background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
+
+@page { margin: 15mm; }
+@media print {
+  header, footer, nav, .no-print { display: none !important; }
+  body, main, .sheet-print { background: #fff !important; color: #000 !important; }
+  .sheet-print { border: 0 !important; box-shadow: none !important; overflow: visible !important; padding: 0 !important; }
+  .sheet-print .chord-sheet * { color: #000 !important; }
+  .sheet-print .chord-sheet {
+    font-size: var(--print-font, 12pt) !important;
+    line-height: 1.35 !important;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .print-cols-2 .chord-sheet { column-count: 2; column-gap: 16mm; }
+  .print-cols-1 .chord-sheet { column-count: 1; }
+}

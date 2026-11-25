@@ -1,0 +1,46 @@
+# Nota Franca — cifras sem interrupção
+
+App de cifras, repertórios e ensaios para **web, Windows e macOS**, reconstruído em clean-room a partir do nosso próprio mapa de produto em `../replica/`. Nenhum código, asset, logo, texto licenciado ou credencial de terceiros foi copiado. Nome, paleta e conteúdo de exemplo são próprios.
+
+## Rodar
+
+```bash
+npm install
+npm run dev        # web: http://localhost:5173
+npm run build      # checagem TS + bundle em dist/
+npm run preview    # serve o bundle
+npm run electron   # app desktop (após npm run build)
+npm run dist:win   # instalador NSIS (Windows)
+npm run dist:mac   # .dmg/.app (macOS, requer runner macOS)
+npm run icons      # regenera build/icons/*.ico e *.icns do favicon.svg
+npm run db:local   # recria data/nota-franca-local.db com dados fictícios
+```
+
+## Banco local de teste
+
+`npm run db:local` cria `data/nota-franca-local.db` (SQLite) com 23 tabelas do schema da arquitetura e 33 registros fictícios — dois usuários locais, três cifras, um repertório com setlist, grupo, evento, escala, notas, comentários, enquete, conversa, auditoria e assinatura `free`. É um fixture isolado: **não é o banco de produção e não é usado pelo app web**, que continua gravando em `localStorage`. Serve para testar consultas, constraints e futura camada de dados.
+
+O `.env` deste diretório contém apenas valores locais de teste (`DATABASE_URL` apontando para o SQLite e endpoints do FCC/Ollama já ativos nesta máquina). Nenhum segredo real deve ser colocado nele; em produção, injete as variáveis no host. O `.gitignore` exclui `.env` e `*.db`.
+
+## O que já funciona (vertical slice)
+
+- Home com contadores, recentes, devocional e grade de ferramentas.
+- Biblioteca: filtro alfabético, busca por título/artista/trecho, filtros de estilo/artista/tom, ordenação, estimativa local de BPM, editar/excluir.
+- Editor: seções, inserção de acordes, recuo, marcadores, preview ao vivo, contadores, checagem de título duplicado, validação de URL.
+- Visualizador: transposição em 36 tons, ± semitons, zoom, seções com pedal (← → / Espaço), loop, mostrar/ocultar acordes, imprimir/PDF, notas privadas e comentários.
+- Repertórios: criar/editar, categoria, data/local/líder, tags, compartilhamento público/grupo, adicionar e reordenar músicas, transposição por música e global, preview transposto, apresentar (setlist/pedal), baixar JSON.
+- Offline: dados no dispositivo, indicador de uso (limite 5 MB), backup e restauração de JSON.
+- Groups, conta, transpositor, dicionário de acordes, Bíblia (conteúdo de domínio público), devocional, enquetes, chat, admin, ajuda e galeria.
+- `/landing`: página de apresentação com o ângulo “tocar sem interrupção”, screenshot real, preço e FAQ.
+- `/design`: galeria de primitivos e estados.
+
+## Stack
+
+Vite + React + TypeScript + Tailwind (tokens em `src/design/tokens.css`), mesmo bundle para web e Electron. Dados locais em `localStorage` nesta fase; o plano em `../replica/` prevê Supabase + Drizzle + RLS para a versão multiusuário. Rotas reais na web e hash routes no Electron (`file://`).
+
+## Atenção
+
+- Sem anúncios, sem sdk de publicidade e sem login obrigatório para usar o acervo local.
+- Não há letras reais, texto bíblico licenciado nem integrações de terceiros copiadas.
+- Recursos PRO/Premium mostram a interface e dizem onde plugar um provider próprio.
+- Builds desktop são gerados no CI (`.github/workflows/release.yml`); o binário do Electron não foi baixado nesta máquina para economizar disco/RAM.
