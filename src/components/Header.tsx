@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { ChevronDown, Lock, Search, Unlock, Menu, X, Music2, ListMusic, Users, Settings, BookOpen, Shuffle, Sparkles, BarChart3, CircleHelp, Download, Mic2, Vote, MessageCircle, Wrench } from 'lucide-react'
 import { useDb, store } from '../lib/store'
 import { Button, Modal, SearchBox } from './ui'
+import SyncBadge from './SyncBadge'
 
 const tools = [
   { to: '/transpose', label: 'Transposição', icon: Shuffle },
@@ -40,6 +41,7 @@ export default function Header() {
             {db.zoomLocked ? <Lock size={12} /> : <Unlock size={12} />} Zoom {db.zoomLocked ? '🔒' : '🔓'}
           </button>
           <button className="btn-ghost !px-2 !py-1 !text-sm" onClick={() => setSearchOpen(true)}><Search size={15} /> Buscar</button>
+          <SyncBadge />
           <NavLink to="/mysongs" className={({ isActive }) => `flex items-center gap-1 text-sm ${isActive ? 'text-accent' : 'text-text hover:text-accent'}`}>Músicas <span className="text-muted">{db.songs.length}</span></NavLink>
           <NavLink to="/repertoires" className={({ isActive }) => `flex items-center gap-1 text-sm ${isActive ? 'text-accent' : 'text-text hover:text-accent'}`}>Repertórios <span className="text-muted">{db.repertoires.length}</span></NavLink>
           <NavLink to="/groups" className={({ isActive }) => `flex items-center gap-1 text-sm ${isActive ? 'text-accent' : 'text-text hover:text-accent'}`}>Grupos <span className="text-muted">{db.groups.length}</span></NavLink>

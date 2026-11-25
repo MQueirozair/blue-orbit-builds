@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 test('mostra status offline e botão de sincronizar', async ({ page }) => {
   await page.goto('/offline')
-  await expect(page.getByRole('button', { name: /Sincronizar agora/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Sincronizar agora/ }).first()).toBeVisible()
   await expect(page.getByText(/Offline/).first()).toBeVisible()
 })
 

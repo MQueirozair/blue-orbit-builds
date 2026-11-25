@@ -5,6 +5,7 @@ import App from './App'
 import { ToastProvider } from './components/ui'
 import { createRepository } from './lib/db'
 import { initializeRepository } from './lib/store'
+import { startAutoSync } from './lib/sync/controller'
 import './styles.css'
 
 // Browser routes on web (matches the original URLs); hash routes inside Electron file://.
@@ -19,6 +20,9 @@ function render() {
     </React.StrictMode>,
   )
 }
+
+// A fila offline sobe sozinha quando a conexão volta e a cada minuto.
+startAutoSync()
 
 // No desktop o banco é o SQLite local; na web o estado continua no localStorage.
 if (window.mrqDb) {
