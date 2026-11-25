@@ -2,8 +2,8 @@ import { useSyncExternalStore } from 'react'
 import type { DB, Song, Repertoire, Note, Comment, Group } from './types'
 import { uid } from './types'
 
-const KEY = 'notafranca.v1'
-const ERROR_KEY = 'notafranca.storageError'
+const KEY = 'mrqcifras.v1'
+const ERROR_KEY = 'mrqcifras.storageError'
 export const STORAGE_LIMIT_BYTES = 5 * 1024 * 1024
 const now = () => new Date().toISOString()
 
@@ -33,14 +33,14 @@ function seed(): DB {
     { id: uid(), name: 'Equipe Amanhecer', status: 'active', members: 12, description: 'Músicos e vocalistas do culto da manhã.' },
     { id: uid(), name: 'Coro Cintilação', status: 'active', members: 9, description: 'Encontros semanais de canto coral.' },
   ]
-  return { songs, repertoires: reps, groups, notes: [], comments: [], zoomLocked: true, user: { name: 'Músico', email: 'musico@notafranca.local', role: 'user' } }
+  return { songs, repertoires: reps, groups, notes: [], comments: [], zoomLocked: true, user: { name: 'Músico', email: 'musico@mrqcifras.local', role: 'user' } }
 }
 
 function migrate(parsed: DB): DB {
   return {
     ...parsed,
     songs: parsed.songs.map((s) => ({ ...s, status: s.status || 'ready' })),
-    user: { ...parsed.user, name: parsed.user?.name || 'Músico', email: parsed.user?.email || 'musico@notafranca.local', role: parsed.user?.role || 'user' },
+    user: { ...parsed.user, name: parsed.user?.name || 'Músico', email: parsed.user?.email || 'musico@mrqcifras.local', role: parsed.user?.role || 'user' },
   }
 }
 

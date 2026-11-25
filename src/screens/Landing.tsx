@@ -92,7 +92,7 @@ export default function Landing() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
           <Link to="/home" className="flex items-center gap-2 text-xl font-bold text-accent">
             <Music2 size={24} aria-hidden="true" />
-            Nota Franca
+            MRQ Cifras
           </Link>
           <Link to="/home" className="link inline-flex items-center gap-1 text-sm">
             Entrar no acervo <ArrowRight size={16} aria-hidden="true" />
@@ -102,7 +102,7 @@ export default function Landing() {
 
       <main>
         <section className="mx-auto max-w-6xl px-5 pb-12 pt-16 md:pb-20 md:pt-24">
-          <p className="mb-4 text-sm font-medium uppercase tracking-widest text-accent">Cifras sem interrupção</p>
+          <p className="mb-4 text-sm font-medium uppercase tracking-widest text-accent">Cifras para tocar</p>
           <h1 className="max-w-3xl text-4xl font-bold leading-tight md:text-6xl">
             Abra a cifra e toque. <span className="text-accent">Sem anúncio no meio.</span>
           </h1>
@@ -118,7 +118,7 @@ export default function Landing() {
           <figure className="mt-12 overflow-hidden rounded-lg border border-border bg-surface shadow-lg">
             <img
               src="/landing-hero.png"
-              alt="Visualizador de cifras da Nota Franca com acordes, seções e pedal por seção"
+              alt="Visualizador de cifras da MRQ Cifras com acordes, seções e pedal por seção"
               className="block w-full"
               width={1280}
               height={800}
@@ -235,7 +235,7 @@ export default function Landing() {
       </main>
 
       <footer className="border-t border-border px-5 py-6 text-center text-xs text-muted">
-        Nota Franca · cifras sem interrupção · <Link className="link" to="/home">Abrir o acervo</Link> · <Link className="link" to="/privacidade">Privacidade</Link> · <Link className="link" to="/termos">Termos</Link>
+        MRQ Cifras · cifras sem interrupção · <Link className="link" to="/home">Abrir o acervo</Link> · <Link className="link" to="/privacidade">Privacidade</Link> · <Link className="link" to="/termos">Termos</Link>
       </footer>
     </div>
   )

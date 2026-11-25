@@ -64,7 +64,7 @@ export default function App() {
       </ErrorBoundary>
     </main>
     {!isLanding && <footer className="border-t border-border px-4 py-4 text-center text-xs text-muted">
-      Nota Franca · cifras sem interrupção · <Link className="link" to="/landing">Landing page</Link> · <Link className="link" to="/privacidade">Privacidade</Link> · <Link className="link" to="/termos">Termos</Link> · <Link className="link" to="/design">Design system</Link>
+      MRQ Cifras · cifras sem interrupção · <Link className="link" to="/landing">Landing page</Link> · <Link className="link" to="/privacidade">Privacidade</Link> · <Link className="link" to="/termos">Termos</Link> · <Link className="link" to="/design">Design system</Link>
     </footer>}
   </div>
 }
@@ -73,7 +73,7 @@ function Login() {
   return <div className="flex min-h-[70vh] items-center justify-center">
     <div className="w-full max-w-sm text-center">
       <Music2 size={48} className="mx-auto text-accent" />
-      <h1 className="mt-4 text-display font-bold text-accent">Nota Franca</h1>
+      <h1 className="mt-4 text-display font-bold text-accent">MRQ Cifras</h1>
       <p className="mt-2 text-sm text-muted">Sua música, do seu jeito. Sem anúncio, sem pressa.</p>
       <Link to="/home" className="btn-primary mt-6 w-full">Entrar no acervo</Link>
       <p className="mt-4 text-xs text-muted">Nesta reconstrução os dados ficam no seu dispositivo. A autenticação com provedor próprio pode ser conectada depois.</p>

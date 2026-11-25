@@ -73,7 +73,7 @@ test('F06-H1 exportar backup JSON', async ({ page }) => {
   const downloadPromise = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Salvar backup' }).click()
   const download = await downloadPromise
-  expect(download.suggestedFilename()).toMatch(/nota-franca-backup-.*\.json/)
+  expect(download.suggestedFilename()).toMatch(/mrq-cifras-backup-.*\.json/)
 })
 
 test('F06-H2 restaurar backup invalido mostra erro', async ({ page }) => {
@@ -229,7 +229,7 @@ test('F06-H4 limite de 5 MB desfaz a escrita e avisa', async ({ page }) => {
   await page.addInitScript(() => {
     const original = Storage.prototype.setItem
     Storage.prototype.setItem = function (key: string, value: string) {
-      if (key === 'notafranca.v1') throw new DOMException('Quota exceeded', 'QuotaExceededError')
+      if (key === 'mrqcifras.v1') throw new DOMException('Quota exceeded', 'QuotaExceededError')
       return original.call(this, key, value)
     }
   })

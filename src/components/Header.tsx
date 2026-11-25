@@ -32,7 +32,7 @@ export default function Header() {
     <header className="sticky top-0 z-40 border-b border-border bg-bg">
       <div className="mx-auto flex w-full flex-wrap items-center justify-between gap-2 px-4 py-2">
         <div className="flex items-center gap-3">
-          <Link to="/home" className="text-xl font-bold text-accent">Nota Franca</Link>
+          <Link to="/home" className="text-xl font-bold text-accent">MRQ Cifras</Link>
           <button className="btn-ghost !px-2 md:hidden" aria-label="Abrir menu" onClick={() => setMobileOpen(!mobileOpen)}>{mobileOpen ? <X size={18} /> : <Menu size={18} />}</button>
         </div>
         <nav aria-label="Navegação principal" className="flex flex-wrap items-center justify-end gap-3 lg:gap-6">

@@ -16,7 +16,7 @@ export default function Offline() {
   function backup() {
     const url = URL.createObjectURL(new Blob([store.exportJson()], { type: 'application/json' }))
     const a = document.createElement('a')
-    a.href = url; a.download = `nota-franca-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click()
+    a.href = url; a.download = `mrq-cifras-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click()
     URL.revokeObjectURL(url)
     toast('success', 'Backup salvo no dispositivo.')
   }

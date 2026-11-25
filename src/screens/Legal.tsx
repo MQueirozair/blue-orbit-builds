@@ -47,7 +47,7 @@ export function Privacy() {
 
 export function Terms() {
   return <div className="mx-auto max-w-3xl">
-    <PageTitle title="Termos de uso" subtitle="O que é e o que não é o Nota Franca." />
+    <PageTitle title="Termos de uso" subtitle="O que é e o que não é o MRQ Cifras." />
     <div className="space-y-4">
       <Card className="space-y-3 p-5">
         <h2 className="text-lg font-semibold">Uso permitido</h2>

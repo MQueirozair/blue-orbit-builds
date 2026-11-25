@@ -1,4 +1,4 @@
-"""Cria um banco SQLite local de teste para a Nota Franca.
+"""Cria um banco SQLite local de teste para a MRQ Cifras.
 
 Não é o banco de produção (que será Supabase/Postgres). É um fixture
 autocontido, com dados fictícios, para exercitar o schema da arquitetura
@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DB = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "data" / "nota-franca-local.db"
+DB = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "data" / "mrq-cifras-local.db"
 DB.parent.mkdir(parents=True, exist_ok=True)
 if DB.exists():
     DB.unlink()
@@ -219,8 +219,8 @@ R1, G1 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1", "cccccccc-cccc-4ccc-8ccc-cccccc
 
 con.executemany(
     "insert into users (id,name,email,city,role,status,joined_at,updated_at) values (?,?,?,?,?,?,?,?)",
-    [(U1, "Músico Local", "musico@notafranca.local", "São Paulo", "user", "active", T, T),
-     (U2, "Integrante Local", "integrante@notafranca.local", "São Paulo", "user", "active", T, T)],
+    [(U1, "Músico Local", "musico@mrqcifras.local", "São Paulo", "user", "active", T, T),
+     (U2, "Integrante Local", "integrante@mrqcifras.local", "São Paulo", "user", "active", T, T)],
 )
 con.executemany(
     """insert into songs (id,user_id,title,artist,song_key,genre,type,bpm,time_signature,content,play_count,updated_at)

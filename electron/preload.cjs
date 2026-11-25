@@ -1,6 +1,6 @@
 const { contextBridge } = require('electron')
 
-contextBridge.exposeInMainWorld('notaFrancaDesktop', {
+contextBridge.exposeInMainWorld('mrqCifrasDesktop', {
   isDesktop: true,
   platform: process.platform,
 })

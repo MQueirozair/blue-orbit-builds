@@ -1,5 +1,5 @@
 {
-  "name": "nota-franca",
+  "name": "mrq-cifras-local",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "electron": "electron .",
+    "test": "vitest run --environment jsdom",
     "test:e2e": "playwright test",
     "dist:win": "electron-builder --win",
     "dist:mac": "electron-builder --mac",
@@ -29,14 +30,18 @@
     "autoprefixer": "^10.4.20",
     "electron": "^33.2.0",
     "electron-builder": "^25.1.8",
+    "fake-indexeddb": "^6.2.8",
+    "fetch-mock": "^12.6.0",
+    "jsdom": "^25.0.1",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.16",
     "typescript": "^5.7.2",
-    "vite": "^6.0.3"
+    "vite": "^6.0.3",
+    "vitest": "^2.1.9"
   },
   "build": {
-    "appId": "com.notafranca.app",
-    "productName": "Nota Franca",
+    "appId": "com.mrq.cifras",
+    "productName": "MRQ Cifras",
     "files": [
       "dist/**/*",
       "electron/**/*"
@@ -44,7 +49,7 @@
     "win": {
       "target": "nsis",
       "icon": "build/icons/icon.ico",
-      "artifactName": "Nota-Franca-Setup-${version}.${ext}"
+      "artifactName": "MRQ-Cifras-Setup-${version}.${ext}"
     },
     "mac": {
       "target": [

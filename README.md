@@ -1,4 +1,4 @@
-# Nota Franca — cifras sem interrupção
+# MRQ Cifras — cifras sem interrupção
 
 App de cifras, repertórios e ensaios para **web, Windows e macOS**, reconstruído em clean-room a partir do nosso próprio mapa de produto em `../replica/`. Nenhum código, asset, logo, texto licenciado ou credencial de terceiros foi copiado. Nome, paleta e conteúdo de exemplo são próprios.
 
@@ -13,12 +13,12 @@ npm run electron   # app desktop (após npm run build)
 npm run dist:win   # instalador NSIS (Windows)
 npm run dist:mac   # .dmg/.app (macOS, requer runner macOS)
 npm run icons      # regenera build/icons/*.ico e *.icns do favicon.svg
-npm run db:local   # recria data/nota-franca-local.db com dados fictícios
+npm run db:local   # recria data/mrq-cifras-local.db com dados fictícios
 ```
 
 ## Banco local de teste
 
-`npm run db:local` cria `data/nota-franca-local.db` (SQLite) com 23 tabelas do schema da arquitetura e 33 registros fictícios — dois usuários locais, três cifras, um repertório com setlist, grupo, evento, escala, notas, comentários, enquete, conversa, auditoria e assinatura `free`. É um fixture isolado: **não é o banco de produção e não é usado pelo app web**, que continua gravando em `localStorage`. Serve para testar consultas, constraints e futura camada de dados.
+`npm run db:local` cria `data/mrq-cifras-local.db` (SQLite) com 23 tabelas do schema da arquitetura e 33 registros fictícios — dois usuários locais, três cifras, um repertório com setlist, grupo, evento, escala, notas, comentários, enquete, conversa, auditoria e assinatura `free`. É um fixture isolado: **não é o banco de produção e não é usado pelo app web**, que continua gravando em `localStorage`. Serve para testar consultas, constraints e futura camada de dados.
 
 O `.env` deste diretório contém apenas valores locais de teste (`DATABASE_URL` apontando para o SQLite e endpoints do FCC/Ollama já ativos nesta máquina). Nenhum segredo real deve ser colocado nele; em produção, injete as variáveis no host. O `.gitignore` exclui `.env` e `*.db`.
 

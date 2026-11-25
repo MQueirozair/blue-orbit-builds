@@ -7,7 +7,7 @@ function createWindow() {
     height: 900,
     minWidth: 780,
     minHeight: 600,
-    title: 'Nota Franca',
+    title: 'MRQ Cifras',
     backgroundColor: '#0A0E14',
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false },
   })
