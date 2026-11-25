@@ -9,3 +9,5 @@ playwright-report/
 *.db-wal
 *.log
 .DS_Store
+data/master.local.json
+data/backup-raw.local.json

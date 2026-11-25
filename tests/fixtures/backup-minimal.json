@@ -1,0 +1,9 @@
+{
+  "users": [{ "id": "u1", "name": "MRQ", "email": "mrq@example.local", "role": "admin" }],
+  "songs": [{ "id": "s1", "title": "Caminho de Luz", "artist": "Comunidade Aurora", "content": "[Verso]\n  G  C" }],
+  "repertoires": [{ "id": "r1", "name": "Ensaio", "songs": [] }],
+  "groups": [{ "id": "g1", "name": "Banda" }],
+  "personal_notes": [{ "id": "n1", "songId": "s1", "body": "nota" }],
+  "comments": [{ "id": "c1", "songId": "s1", "body": "comentário" }],
+  "polls": [{ "id": "p1", "question": "Próxima música?" }]
+}

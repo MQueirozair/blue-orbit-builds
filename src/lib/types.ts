@@ -52,7 +52,7 @@ export type Note = { id: string; songId: string; userId: string; body: string; u
 
 export type EntityName = 'songs' | 'repertoires' | 'groups' | 'notes' | 'comments' | 'user'
 export type SyncOp = { id: string; entity: EntityName; recordId: string; kind: 'upsert' | 'delete'; at: string }
-export type SyncMeta = { lastMasterUpdatedAt?: string; revisionId?: string }
+export type SyncMeta = { lastMasterUpdatedAt?: string; revisionId?: string; extraTables?: Record<string, unknown[]> }
 export type Comment = { id: string; songId: string; author: string; body: string; createdAt: string; updatedAt?: string; deletedAt?: string }
 
 export type UserProfile = {
