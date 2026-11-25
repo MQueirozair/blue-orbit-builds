@@ -31,6 +31,10 @@ npm run cap:android   # ou abra ios/App/App.xcworkspace no Xcode
 
 O build e a assinatura iOS exigem **macOS** com Xcode; o projeto iOS pode ser gerado no Windows, mas não compilado aqui. Antes de publicar, configure o `clientId` do Google Drive em `capacitor.config.ts` (ou variável do host) — nenhuma credencial fica no bundle.
 
+## Hospedagem web
+
+O bundle estático usa Cloudflare Pages (`wrangler.toml`, saída `dist/`). O procedimento, as variáveis injetadas no host (`VITE_GOOGLE_CLIENT_ID`) e a regra de que **publicar exige go explícito** estão em [`docs/deploy.md`](docs/deploy.md). `data/master.local.json`, `data/backup-raw.local.json` e `.env` nunca entram no bundle.
+
 ## Banco local de teste
 
 `npm run db:local` cria `data/mrq-cifras-local.db` (SQLite) com 23 tabelas do schema da arquitetura e 33 registros fictícios — dois usuários locais, três cifras, um repertório com setlist, grupo, evento, escala, notas, comentários, enquete, conversa, auditoria e assinatura `free`. É um fixture isolado: **não é o banco de produção e não é usado pelo app web**, que continua gravando em `localStorage`. Serve para testar consultas, constraints e futura camada de dados.
