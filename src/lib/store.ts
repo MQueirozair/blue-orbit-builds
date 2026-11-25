@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { DB, Song, Repertoire, Note, Comment, Group } from './types'
 import { uid } from './types'
+import type { Repository, SyncOp, EntityName } from './db'
 
 const KEY = 'mrqcifras.v1'
 const ERROR_KEY = 'mrqcifras.storageError'
@@ -73,6 +74,23 @@ function setStorageError(message: string) {
   storageListeners.forEach((fn) => fn())
 }
 
+let repository: Repository | null = null
+let saveVersion = 0
+
+/** Carrega o snapshot do adaptador de persistência da plataforma. */
+export async function initializeRepository(nextRepository: Repository): Promise<void> {
+  repository = nextRepository
+  const loaded = await repository.load()
+  if (loaded && Array.isArray(loaded.songs) && Array.isArray(loaded.repertoires)) {
+    state = migrate(loaded)
+    listeners.forEach((fn) => fn())
+  }
+}
+
+function op(entity: EntityName, recordId: string, kind: SyncOp['kind'] = 'upsert'): SyncOp {
+  return { id: uid(), entity, recordId, kind, at: now() }
+}
+
 /** Grava com limite de 5 MB e rollback: se falhar, o estado anterior volta intacto. */
 function commit(next: DB): boolean {
   const previous = state
@@ -89,9 +107,21 @@ function commit(next: DB): boolean {
   } catch {
     state = previous
     setStorageError('Não foi possível gravar neste dispositivo (cota cheia). A alteração foi desfeita; exporte um backup.')
+    listeners.forEach((fn) => fn())
+    return false
+  }
+  const version = ++saveVersion
+  if (repository) {
+    void repository.save(next).then((ok) => {
+      if (!ok && version === saveVersion) {
+        state = previous
+        setStorageError('Não foi possível gravar no banco local. A alteração foi desfeita; exporte um backup.')
+        listeners.forEach((fn) => fn())
+      }
+    })
   }
   listeners.forEach((fn) => fn())
-  return !storageError
+  return true
 }
 
 const patch = (fn: (draft: DB) => void) => {
@@ -100,38 +130,43 @@ const patch = (fn: (draft: DB) => void) => {
   return commit(next)
 }
 
+const mutate = (fn: (draft: DB) => void, ops: SyncOp[] = []) => patch((draft) => {
+  fn(draft)
+  draft.pending.push(...ops)
+})
+
 export const store = {
   get: () => state,
   subscribe(fn: () => void) { listeners.add(fn); return () => listeners.delete(fn) },
   getStorageError: () => storageError,
   subscribeStorage(fn: () => void) { storageListeners.add(fn); return () => storageListeners.delete(fn) },
   usedBytes: () => new TextEncoder().encode(JSON.stringify(state)).length,
-  toggleZoom() { patch((d) => { d.zoomLocked = !d.zoomLocked }) },
-  updateUser(input: Partial<DB['user']>) { patch((d) => { Object.assign(d.user, input) }) },
+  toggleZoom() { mutate((d) => { d.zoomLocked = !d.zoomLocked }) },
+  updateUser(input: Partial<DB['user']>) { mutate((d) => { Object.assign(d.user, input) }, [op('user', 'profile')]) },
   addSong(input: Omit<Song, 'id' | 'createdAt' | 'updatedAt' | 'playCount'>) {
     const song: Song = { ...input, id: uid(), playCount: 0, createdAt: now(), updatedAt: now() }
-    return patch((d) => { d.songs.unshift(song) }) ? song : null
+    return mutate((d) => { d.songs.unshift(song) }, [op('songs', song.id)]) ? song : null
   },
   updateSong(id: string, input: Partial<Song>) {
-    patch((d) => { const s = d.songs.find((x) => x.id === id); if (s) Object.assign(s, input, { updatedAt: now() }) })
+    mutate((d) => { const s = d.songs.find((x) => x.id === id); if (s) Object.assign(s, input, { updatedAt: now() }) }, [op('songs', id)])
   },
   deleteSong(id: string) {
-    patch((d) => {
+    mutate((d) => {
       d.songs = d.songs.filter((s) => s.id !== id)
       d.repertoires.forEach((r) => { r.songs = r.songs.filter((rs) => rs.songId !== id) })
-    })
+    }, [op('songs', id, 'delete')])
   },
   registerPlay(id: string) {
-    patch((d) => { const s = d.songs.find((x) => x.id === id); if (s) { s.playCount++; s.lastUsedAt = now() } })
+    mutate((d) => { const s = d.songs.find((x) => x.id === id); if (s) { s.playCount++; s.lastUsedAt = now() } }, [op('songs', id)])
   },
   addRepertoire(input: Omit<Repertoire, 'id' | 'createdAt' | 'updatedAt'>) {
     const rep: Repertoire = { ...input, id: uid(), createdAt: now(), updatedAt: now() }
-    return patch((d) => { d.repertoires.unshift(rep) }) ? rep : null
+    return mutate((d) => { d.repertoires.unshift(rep) }, [op('repertoires', rep.id)]) ? rep : null
   },
   updateRepertoire(id: string, input: Partial<Repertoire>) {
-    patch((d) => { const r = d.repertoires.find((x) => x.id === id); if (r) Object.assign(r, input, { updatedAt: now() }) })
+    mutate((d) => { const r = d.repertoires.find((x) => x.id === id); if (r) Object.assign(r, input, { updatedAt: now() }) }, [op('repertoires', id)])
   },
-  deleteRepertoire(id: string) { patch((d) => { d.repertoires = d.repertoires.filter((r) => r.id !== id) }) },
+  deleteRepertoire(id: string) { mutate((d) => { d.repertoires = d.repertoires.filter((r) => r.id !== id) }, [op('repertoires', id, 'delete')]) },
   duplicateRepertoire(id: string) {
     const source = state.repertoires.find((r) => r.id === id)
     if (!source) return null
@@ -139,18 +174,18 @@ export const store = {
       ...structuredClone(source), id: uid(), name: `${source.name} (cópia)`, isPublic: false,
       songs: source.songs.map((s) => ({ ...s })), createdAt: now(), updatedAt: now(),
     }
-    return patch((d) => { d.repertoires.unshift(copy) }) ? copy : null
+    return mutate((d) => { d.repertoires.unshift(copy) }, [op('repertoires', copy.id)]) ? copy : null
   },
   saveNote(songId: string, body: string) {
-    patch((d) => {
+    mutate((d) => {
       const n = d.notes.find((x) => x.songId === songId)
-      if (n) n.body = body
-      else d.notes.push({ id: uid(), songId, userId: d.user.email, body })
+      if (n) { n.body = body; d.pending.push(op('notes', n.id)) }
+      else { const id = uid(); d.notes.push({ id, songId, userId: d.user.email, body }); d.pending.push(op('notes', id)) }
     })
   },
   addComment(songId: string, body: string) {
     const c: Comment = { id: uid(), songId, author: state.user.name, body, createdAt: now() }
-    patch((d) => { d.comments.unshift(c) })
+    mutate((d) => { d.comments.unshift(c) }, [op('comments', c.id)])
   },
   exportJson() { return JSON.stringify(state, null, 2) },
   importJson(raw: string) {
@@ -159,6 +194,12 @@ export const store = {
     if (!commit(migrate(parsed))) throw new Error('Arquivo maior que o limite de 5 MB')
   },
   reset() { commit(seed()) },
+  pendingOps(): SyncOp[] { return structuredClone(state.pending) },
+  clearPending() { commit({ ...structuredClone(state), pending: [] }) },
+  applyRemote(remote: DB) {
+    const pending = state.pending
+    commit({ ...migrate(structuredClone(remote)), pending })
+  },
 }
 
 export function useDb() {
