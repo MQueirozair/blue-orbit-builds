@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -20,6 +20,8 @@ export function runBrandSweep() {
       .split('\0')
       .filter(Boolean)
     for (const file of files) {
+      // Arquivos removidos ainda aparecem em `git ls-files` até o commit; não têm o que copiar.
+      if (!existsSync(join(ROOT, file))) continue
       const target = join(staged, file)
       mkdirSync(dirname(target), { recursive: true })
       copyFileSync(join(ROOT, file), target)

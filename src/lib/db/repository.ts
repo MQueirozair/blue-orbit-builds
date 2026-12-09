@@ -14,6 +14,7 @@ export function emptyDb(): DB {
     groups: [],
     notes: [],
     comments: [],
+    churchEvents: [],
     zoomLocked: true,
     user: { name: 'Músico', email: 'musico@mrqcifras.local', role: 'user' },
     pending: [],

@@ -22,10 +22,10 @@ export function Select({ label, children, ...props }: React.SelectHTMLAttributes
   </label>
 }
 
-export function Textarea({ label, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string }) {
+export function Textarea({ label, className = '', ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string }) {
   return <label className="block">
     {label && <span className="mb-1 block text-sm font-medium">{label}</span>}
-    <textarea className="field scrollbar font-mono text-sm leading-6" {...props} />
+    <textarea className={`field scrollbar font-mono text-sm leading-6 ${className}`} {...props} />
   </label>
 }
 
@@ -57,7 +57,7 @@ export function ErrorState({ message, retry }: { message: string; retry?: () => 
 }
 
 export function Tabs({ tabs, value, onChange }: { tabs: { id: string; label: string }[]; value: string; onChange: (id: string) => void }) {
-  return <div role="tablist" aria-label="Seções" className="mb-5 flex gap-1 overflow-x-auto border-b border-border">
+  return <div role="tablist" aria-label="Seções" className="scrollbar-hide mb-5 flex gap-1 overflow-x-auto border-b border-border">
     {tabs.map((t) => <button key={t.id} role="tab" aria-selected={value === t.id}
       className={`whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium transition-colors ${value === t.id ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-text'}`}
       onClick={() => onChange(t.id)}>{t.label}</button>)}
@@ -73,21 +73,25 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
 
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCloseRef.current() }
     document.addEventListener('keydown', onKey)
     ref.current?.querySelector<HTMLElement>('input,button,select,textarea')?.focus()
     return () => document.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+    // O foco inicial só deve acontecer na abertura: onClose muda a cada render e,
+    // se entrasse nas dependências, roubava o foco de quem digitava em outro campo.
+  }, [open])
   if (!open) return null
-  return <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 p-4 pt-[10vh]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-    <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className={`card scrollbar w-full overflow-y-auto shadow-pop ${wide ? 'max-w-4xl' : 'max-w-xl'}`}>
-      <div className="flex items-center justify-between border-b border-border px-4 py-3">
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className={`card flex max-h-[calc(100vh-2rem)] w-full flex-col overflow-hidden shadow-pop ${wide ? 'max-w-4xl' : 'max-w-xl'}`}>
+      <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
         <h2 className="font-semibold">{title}</h2>
         <Button variant="ghost" size="sm" aria-label="Fechar" onClick={onClose}><X size={16} /></Button>
       </div>
-      <div className="p-4">{children}</div>
+      <div className="scrollbar min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
     </div>
   </div>
 }

@@ -1,14 +1,23 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Activity, CircleAlert, Save } from 'lucide-react'
+import {
+  Activity, CircleAlert, Clock3, ExternalLink, Keyboard, Link2, Play, RefreshCw,
+  Save, Timer, Trash2, Wrench,
+} from 'lucide-react'
 import { useDb, store } from '../lib/store'
 import { detectBpmFromFile } from '../lib/bpm'
-import { KEYS } from '../lib/chords'
+import { CHORD_RE, KEYS, parseSheet } from '../lib/chords'
+import { harmonicField, suggestKey } from '../lib/harmony'
 import type { Song, SongStatus } from '../lib/types'
-import SongEditor from '../components/SongEditor'
+import EditorWorkspace from '../components/EditorWorkspace'
 import { Button, Card, Field, PageTitle, Select, useToast } from '../components/ui'
 
-const EXAMPLE = '[Verso 1]\n  C        G        Am      F\n  Escreva aqui a primeira linha da letra\n\n[Refrão]\n  F      C      G      C\n  E aqui o refrão da sua música'
+const EXAMPLE = '[Intro]\n\n[Verso 1]\n\n[Refrão]\n'
+
+function youtubeId(url: string): string | null {
+  const match = /(?:v=|youtu\.be\/|embed\/|shorts\/|watch\?.*v=)([\w-]{11})/.exec(url)
+  return match?.[1] ?? null
+}
 
 export default function NewSong() {
   const db = useDb()
@@ -24,19 +33,36 @@ export default function NewSong() {
   const [genre, setGenre] = useState(existing?.genre || 'Louvor')
   const [type, setType] = useState<'normal' | 'medley'>(existing?.type || 'normal')
   const [bpm, setBpm] = useState(String(existing?.bpm || ''))
+  const [level, setLevel] = useState(existing?.level || 'Média')
+  const [duration, setDuration] = useState(existing?.duration || '')
+  const [language, setLanguage] = useState(existing?.language || 'Português')
+  const [capo, setCapo] = useState(existing?.capo || 0)
   const [status, setStatus] = useState<SongStatus>(existing?.status || 'ready')
   const [timeSignature, setTimeSignature] = useState(existing?.timeSignature || '4/4')
-  const audioRef = useRef<HTMLInputElement>(null)
   const [youtubeUrl, setYoutubeUrl] = useState(existing?.youtubeUrl || '')
   const [content, setContent] = useState(existing?.content || '')
+  const [videoLoaded, setVideoLoaded] = useState(!!youtubeId(existing?.youtubeUrl || ''))
+  const [playerKey, setPlayerKey] = useState(0)
+  const audioRef = useRef<HTMLInputElement>(null)
 
-  const duplicate = title.trim() && db.songs.some((s) => s.id !== editId && s.title.trim().toLowerCase() === title.trim().toLowerCase())
+  const duplicate = title.trim() && db.songs.some((s) => s.id !== editId && s.title.trim().toLowerCase() === title.trim().toLowerCase() && s.artist.trim().toLowerCase() === artist.trim().toLowerCase())
+  const sameTitleOtherArtist = title.trim() && db.songs.some((s) => s.id !== editId && s.title.trim().toLowerCase() === title.trim().toLowerCase() && s.artist.trim().toLowerCase() !== artist.trim().toLowerCase())
+  const artists = useMemo(() => Array.from(new Set(db.songs.map((s) => s.artist).filter(Boolean))).sort(), [db.songs])
+  const suggested = suggestKey(content, { keyHint: key })
   const invalidUrl = !!youtubeUrl && !/^https?:\/\//i.test(youtubeUrl)
   const canSave = !!title.trim() && !!content.trim() && !duplicate && !invalidUrl
+  const videoId = youtubeId(youtubeUrl)
+  const chordCount = useMemo(() => [...content.matchAll(CHORD_RE)].length, [content])
+  const sectionCount = useMemo(() => parseSheet(content).filter((l) => l.kind === 'section').length, [content])
 
   function save() {
     if (!canSave) return
-    const data = { title: title.trim(), artist: artist.trim(), key, genre, type, status, bpm: bpm ? Number(bpm) : undefined, timeSignature, youtubeUrl: youtubeUrl.trim() || undefined, content }
+    const data = {
+      title: title.trim(), artist: artist.trim(), key, genre, type, status,
+      bpm: bpm ? Number(bpm) : undefined, timeSignature, capo,
+      youtubeUrl: youtubeUrl.trim() || undefined, level, duration: duration.trim() || undefined,
+      language, content,
+    }
     let song: Song | null | undefined
     if (editId && existing) { store.updateSong(editId, data); song = existing }
     else song = store.addSong(data)
@@ -45,46 +71,141 @@ export default function NewSong() {
     nav(`/song?id=${song.id}`)
   }
 
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  function metronome() {
+    try {
+      const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+      const ctx = new Ctx()
+      const beat = 60 / (Number(bpm) || 96)
+      for (let i = 0; i < 4; i += 1) {
+        const osc = ctx.createOscillator()
+        const gain = ctx.createGain()
+        osc.connect(gain); gain.connect(ctx.destination)
+        osc.frequency.value = i === 0 ? 1200 : 800
+        gain.gain.value = 0.12
+        osc.start(ctx.currentTime + i * beat)
+        osc.stop(ctx.currentTime + i * beat + 0.05)
+      }
+      toast('info', 'Metrônomo: 4 batidas.')
+    } catch { toast('error', 'Áudio indisponível neste navegador.') }
+  }
+
   return <div>
     <PageTitle title={editId ? 'Editar música' : 'Nova música'} subtitle="Preencha os dados e cole sua cifra com os acordes acima da letra."
-      actions={<Button variant="primary" disabled={!canSave} onClick={save}><Save size={15} /> {editId ? 'Salvar alterações' : 'Salvar música'}</Button>} />
+      actions={<>
+        {!content && <Button size="sm" variant="ghost" onClick={() => setContent(EXAMPLE)}>Inserir exemplo</Button>}
+        <Button variant="primary" disabled={!canSave} onClick={save}><Save size={15} /> {editId ? 'Salvar alterações' : 'Salvar música'}</Button>
+      </>} />
 
-    <Card className="mb-4 grid gap-3 p-4 md:grid-cols-2 lg:grid-cols-4">
-      <div className="md:col-span-2">
-        <Field label="Título *" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nome da música" error={duplicate ? 'Já existe uma música com este título.' : undefined} />
-        {duplicate && <p className="mt-1 flex items-center gap-1 text-xs text-warning"><CircleAlert size={12} /> Titulo duplicado — escolha outro nome.</p>}
-      </div>
-      <Field label="Artista" value={artist} onChange={(e) => setArtist(e.target.value)} placeholder="Intérprete ou compositor" />
-      <Select label="Tom" value={key} onChange={(e) => setKey(e.target.value)}>{KEYS.map((k) => <option key={k}>{k}</option>)}</Select>
-      <Field label="Gênero" value={genre} onChange={(e) => setGenre(e.target.value)} />
-      <Select label="Tipo" value={type} onChange={(e) => setType(e.target.value as 'normal' | 'medley')}><option value="normal">Normal</option><option value="medley">Medley</option></Select>
-      <Field label="BPM" type="number" min={20} max={400} value={bpm} onChange={(e) => setBpm(e.target.value)} placeholder="Ex.: 96"
-        hint="Detecte a partir de um arquivo de áudio seu; ele não sai do dispositivo." />
-      <div className="flex items-end gap-2">
-        <Button variant="secondary" className="w-full" onClick={() => audioRef.current?.click()}><Activity size={14} /> Detectar BPM</Button>
-        <input ref={audioRef} type="file" accept="audio/*" className="hidden" aria-label="Áudio para detectar BPM"
-          onChange={async (e) => {
-            const file = e.target.files?.[0]
-            if (!file) return
-            try { setBpm(String(await detectBpmFromFile(file))); toast('success', 'BPM detectado no áudio.') }
-            catch (err) { toast('error', `Não foi possível detectar: ${(err as Error).message}`) }
-            e.target.value = ''
-          }} />
-      </div>
-      <Select label="Status" value={status} onChange={(e) => setStatus(e.target.value as SongStatus)}>
-        <option value="draft">Rascunho</option><option value="ready">Pronta</option><option value="archived">Arquivada</option>
-      </Select>
-      <Select label="Compasso" value={timeSignature} onChange={(e) => setTimeSignature(e.target.value)}>
-        {['2/2', '2/4', '3/4', '4/4', '6/8', '12/8'].map((t) => <option key={t}>{t}</option>)}
-      </Select>
-      <div className="md:col-span-3">
-        <Field label="Link do YouTube (opcional)" value={youtubeUrl} onChange={(e) => setYoutubeUrl(e.target.value)} placeholder="https://..." error={invalidUrl ? 'Informe uma URL válida começando com http(s).' : undefined} />
-      </div>
-    </Card>
+    <div className="grid gap-3 lg:grid-cols-4">
+      <Card className="space-y-3 p-4">
+        <h2 className="text-sm font-semibold">Informações da Música</h2>
+        {duplicate && <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-2 text-xs text-red-300">
+          Já existe uma cifra com o mesmo título e artista — salvar criará outra versão.
+        </div>}
+        {sameTitleOtherArtist && !duplicate && <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-300">
+          Existe uma cifra com o mesmo título, mas de outro artista.
+        </div>}
+        {!duplicate && !sameTitleOtherArtist && title.trim() && <p className="flex items-center gap-1 text-xs text-success"><CircleAlert size={12} /> Título livre — nenhuma cifra igual na biblioteca.</p>}
 
-    <div className="mb-2 flex items-center justify-between"><h2 className="text-lg font-semibold">Cifra</h2>
-      {!content && <Button size="sm" variant="ghost" onClick={() => setContent(EXAMPLE)}>Inserir exemplo</Button>}
+        <Field label="Título *" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nome da música" />
+        <Field label="Artista" value={artist} onChange={(e) => setArtist(e.target.value)} placeholder="Intérprete ou compositor" list="artistList" />
+        <datalist id="artistList">{artists.map((a) => <option key={a} value={a} />)}</datalist>
+
+        <div className="grid grid-cols-2 gap-2">
+          <Select label="Tom" value={key} onChange={(e) => setKey(e.target.value)}>{KEYS.map((k, i) => <option key={`${k}-${i}`} value={k}>{k}</option>)}</Select>
+          <Field label="Gênero" value={genre} onChange={(e) => setGenre(e.target.value)} />
+          <Select label="Tipo" value={type} onChange={(e) => setType(e.target.value as 'normal' | 'medley')}><option value="normal">Normal</option><option value="medley">Medley</option></Select>
+          <Select label="Dificuldade" value={level} onChange={(e) => setLevel(e.target.value)}><option>Fácil</option><option>Média</option><option>Difícil</option></Select>
+          <Select label="Capotraste" value={capo} onChange={(e) => setCapo(Number(e.target.value))}>{Array.from({ length: 13 }, (_, i) => <option key={i} value={i}>{i === 0 ? 'Sem capo' : `${i}ª casa`}</option>)}</Select>
+          <Field label="Duração" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder="Ex.: 4:30" />
+          <Select label="Idioma" value={language} onChange={(e) => setLanguage(e.target.value)}><option>Português</option><option>English</option><option>Español</option></Select>
+          <Select label="Status" value={status} onChange={(e) => setStatus(e.target.value as SongStatus)}>
+            <option value="draft">Rascunho</option><option value="ready">Pronta</option><option value="archived">Arquivada</option>
+          </Select>
+        </div>
+
+        <div>
+          <div className="flex items-end gap-2">
+            <div className="flex-1"><Field label="BPM" type="number" min={20} max={400} value={bpm} onChange={(e) => setBpm(e.target.value)} placeholder="Ex.: 96" /></div>
+            <Button size="sm" variant="ghost" title="Usar 96 BPM como exemplo" aria-label="Exemplo de BPM" onClick={() => setBpm('96')}>Ex: 1</Button>
+            <Button size="sm" variant="ghost" title="Alternar compasso" aria-label="Alternar compasso" onClick={() => setTimeSignature(timeSignature === '4/4' ? '3/4' : '4/4')}><Clock3 size={14} /></Button>
+            <Button size="sm" variant="ghost" title="Ouvir 4 batidas no BPM" aria-label="Metrônomo" onClick={metronome}><Timer size={14} /></Button>
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <Select label="Compasso" value={timeSignature} onChange={(e) => setTimeSignature(e.target.value)}>
+              {['2/2', '2/4', '3/4', '4/4', '6/8', '12/8'].map((t) => <option key={t}>{t}</option>)}
+            </Select>
+            <div className="flex items-end"><Button variant="secondary" className="w-full" onClick={() => audioRef.current?.click()}><Activity size={14} /> Detectar BPM</Button></div>
+          </div>
+          <input ref={audioRef} type="file" accept="audio/*" className="hidden" aria-label="Áudio para detectar BPM"
+            onChange={async (e) => {
+              const file = e.target.files?.[0]
+              if (!file) return
+              try { setBpm(String(await detectBpmFromFile(file))); toast('success', 'BPM detectado no áudio.') }
+              catch (err) { toast('error', `Não foi possível detectar: ${(err as Error).message}`) }
+              e.target.value = ''
+            }} />
+        </div>
+
+        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs">
+          <p className="font-semibold text-emerald-300">{key} · {capo > 0 ? `capo na ${capo}ª casa` : 'sem capotraste'}</p>
+          <p className="mt-1 text-muted">Campo harmônico: {harmonicField(key).map((e) => e.chord).join(' · ')}</p>
+          {suggested && <button type="button" className="mt-1 font-semibold text-accent hover:underline"
+            onClick={() => setKey(suggested.key)}>Usar tom detectado: {suggested.key} ({Math.round(suggested.confidence * 100)}%)</button>}
+          <div className="mt-2 flex gap-2">
+            <a href="/transpose" className="rounded-md border border-border px-2 py-1 hover:bg-white/5">Transpositor</a>
+            <a href="/chords" className="rounded-md border border-border px-2 py-1 hover:bg-white/5">Acordes</a>
+          </div>
+        </div>
+      </Card>
+
+      <Card className="space-y-3 p-4">
+        <h2 className="text-sm font-semibold">Vídeo do YouTube</h2>
+        <Field label="Link do YouTube" value={youtubeUrl} onChange={(e) => { setYoutubeUrl(e.target.value); setVideoLoaded(false) }} placeholder="https://youtu.be/..." error={invalidUrl ? 'Informe uma URL válida começando com http(s).' : undefined} />
+        {videoId && videoLoaded ? (
+          <div className="aspect-video overflow-hidden rounded-lg border border-border bg-black">
+            <iframe key={playerKey} title="Vídeo da música" className="h-full w-full" src={`https://www.youtube.com/embed/${videoId}`}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
+          </div>
+        ) : (
+          <div className="flex aspect-video items-center justify-center rounded-lg border border-dashed border-border bg-bg/60">
+            <Button variant="secondary" disabled={!videoId} onClick={() => setVideoLoaded(true)}><Play size={14} /> Carregar player</Button>
+          </div>
+        )}
+        <Button variant="secondary" className="w-full" disabled={!videoId}
+          onClick={() => window.open(`https://www.youtube.com/watch?v=${videoId}`, '_blank', 'noopener,noreferrer')}>
+          <ExternalLink size={14} /> Abrir no YouTube
+        </Button>
+        <p className="text-xs text-muted">● {videoId ? (videoLoaded ? 'Player carregado' : 'Video pronto — clique para carregar o player') : 'Nenhum vídeo informado'}</p>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="secondary" disabled={!videoId} onClick={() => { setVideoLoaded(true); toast('info', 'Vídeo sincronizado com a música.') }}><Link2 size={13} /> Sincronizar</Button>
+          <Button size="sm" variant="secondary" disabled={!videoId} onClick={() => { setPlayerKey((k) => k + 1); setVideoLoaded(true) }}><RefreshCw size={13} /> Recarregar</Button>
+          <Button size="sm" variant="danger" disabled={!youtubeUrl} onClick={() => { setYoutubeUrl(''); setVideoLoaded(false) }}><Trash2 size={13} /> Remover</Button>
+          <Button size="sm" variant="ghost" onClick={() => toast('info', `Diagnóstico: ${videoId ? (videoLoaded ? 'player ativo' : 'player pronto') : 'sem vídeo'} · ${chordCount} acordes · ${sectionCount} seções`)}><Wrench size={13} /> Diagnóstico</Button>
+        </div>
+        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-200/80">
+          Dica: o player fica embutido e o editor continua funcionando offline — sem o vídeo, nada mais quebra.
+        </p>
+        <div className="border-t border-border pt-2">
+          <p className="mb-1 flex items-center gap-1 text-xs font-semibold text-muted"><Keyboard size={13} /> Atalhos</p>
+          <ul className="space-y-0.5 text-[11px] text-muted">
+            <li>Ctrl+S salvar · Ctrl+K comandos</li>
+            <li>F11 palco · +/− transpor · Ctrl+P PDF</li>
+          </ul>
+        </div>
+      </Card>
+
+      <div className="lg:col-span-2">
+        <EditorWorkspace value={content} onChange={setContent} songKey={key} />
+      </div>
     </div>
-    <SongEditor value={content} onChange={setContent} />
   </div>
 }

@@ -1,10 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ChevronDown, ChevronUp, Eye, Minus, Plus } from 'lucide-react'
 import { decodeShare } from '../lib/share'
-import { parseSheet, renderChordLine, transposeSheet, keyName } from '../lib/chords'
+import { transposeSheet, keyName } from '../lib/chords'
+import { parseSongSections, scrollToSongSection } from '../lib/songSections'
 import { fmtDate } from '../lib/store'
 import { Button, Card, EmptyState, PageTitle } from '../components/ui'
+import ChordSheet from '../components/ChordSheet'
+import SheetSectionControls from '../components/SheetSectionControls'
 
 /** Visão somente leitura de um repertório recebido por link. Não grava nada no dispositivo. */
 export default function Shared() {
@@ -12,6 +15,13 @@ export default function Shared() {
   const data = useMemo(() => decodeShare(params.get('d')), [params])
   const [transpose, setTranspose] = useState(0)
   const [open, setOpen] = useState<number | null>(null)
+  const [activeKey, setActiveKey] = useState<string | null>(null)
+  const sheetRef = useRef<HTMLDivElement>(null)
+  const activeSong = open !== null ? data?.s[open] : undefined
+  const content = useMemo(() => activeSong
+    ? transposeSheet(activeSong.c, activeSong.p + transpose, activeSong.y || activeSong.k)
+    : '', [activeSong, transpose])
+  const sections = useMemo(() => parseSongSections(content), [content])
 
   if (!data) return <EmptyState
     title="Link de repertório inválido"
@@ -31,7 +41,7 @@ export default function Shared() {
       </div>
     </Card>
     {data.d && <p className="mb-4 text-sm text-muted">{data.d}</p>}
-    <Card className="scrollbar overflow-x-auto">
+    <Card className="scrollbar no-x-scrollbar overflow-x-auto">
       <table className="w-full min-w-[760px] border-collapse">
         <thead className="border-b border-border bg-surface-2"><tr>
           <th className="th">#</th><th className="th">Música</th><th className="th">Artista</th>
@@ -47,7 +57,7 @@ export default function Shared() {
             <td className="td">
               <div className="flex items-center gap-2">
                 <Button size="sm" variant="ghost" aria-label={`Ver cifra de ${song.t}`} aria-expanded={open === i}
-                  onClick={() => setOpen(open === i ? null : i)}>
+                  onClick={() => { setOpen(open === i ? null : i); setActiveKey(null) }}>
                   {open === i ? <ChevronUp size={14} /> : <ChevronDown size={14} />} {open === i ? 'Ocultar' : 'Abrir'}
                 </Button>
                 {song.u && <a className="link" href={song.u} target="_blank" rel="noreferrer" aria-label={`Vídeo de ${song.t}`}>▶</a>}
@@ -60,12 +70,19 @@ export default function Shared() {
     {open !== null && data.s[open] && <Card className="mt-4 p-4">
       <h2 className="mb-3 text-lg font-semibold">{data.s[open].t}</h2>
       {data.s[open].n && <p className="mb-3 text-sm text-muted">{data.s[open].n}</p>}
-      <div className="chord-sheet scrollbar overflow-auto" aria-label={`Cifra de ${data.s[open].t}`}>
-        {parseSheet(transposeSheet(data.s[open].c, data.s[open].p + transpose, data.s[open].y || data.s[open].k)).map((line, i) => {
-          if (line.kind === 'chord') return <div key={i} className="text-accent">{renderChordLine(line.text)}</div>
-          if (line.kind === 'section') return <div key={i} className="mb-2 mt-4 font-sans font-semibold text-info">{line.text}</div>
-          return <div key={i}>{line.text || '\u00a0'}</div>
-        })}
+      <div className="relative">
+        <ChordSheet ref={sheetRef} content={content} ariaLabel={`Cifra de ${data.s[open].t}`} className="scrollbar overflow-auto" />
+        <SheetSectionControls
+          sections={sections.map((s) => ({ name: s.name, line: s.occurrence, key: s.key, label: s.label }))}
+          activeKey={activeKey ?? undefined}
+          compact
+          onSelect={(item) => {
+            const section = sections.find((s) => s.key === item.key)
+            if (!section) return
+            setActiveKey(section.key)
+            scrollToSongSection(sheetRef.current, content, section)
+          }}
+        />
       </div>
     </Card>}
     <p className="mt-4 text-xs text-muted">Este link contém uma cópia somente leitura deste repertório. Quem tiver o link poderá lê-lo; ele não dá acesso ao restante do seu acervo e não pode ser revogado. Para atualizar, envie um link novo.</p>

@@ -114,6 +114,7 @@ export default function Landing() {
               Entrar no acervo <ArrowRight size={18} aria-hidden="true" />
             </Link>
             <a href="#preco" className="link text-sm">Ver preços</a>
+            <Link to="/download" className="link inline-flex items-center gap-1 text-sm">Baixar aplicativo <ArrowRight size={15} aria-hidden="true" /></Link>
           </div>
           <figure className="mt-12 overflow-hidden rounded-lg border border-border bg-surface shadow-lg">
             <img

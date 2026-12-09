@@ -14,8 +14,18 @@ const SEMI: Record<string, number> = {
 const SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 const FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']
 
-// Root, accidental, quality suffix, optional slash bass.
-export const CHORD_RE = /([A-G])([#b]?)((?:maj7|maj9|m7b5|m7|m9|maj|sus4|sus2|add9|dim|aug|min|m|5|6|7|9|11|13)?)(?:\/([A-G][#b]?))?/g
+// Raiz, acidente, sufixo (inclui convenções com M maiúsculo) e baixo opcional.
+const CHORD_SUFFIXES = [
+  'm7b5', 'mMaj7', 'maj7', 'Maj7', 'maj9', 'Maj9', '7b13', '7#11', '7b9', '7#9', '7b5',
+  '7M', '6M', '9M', 'M7', 'M9', 'sus4', 'sus2', 'add9', 'dim', 'aug', 'min', 'mi', 'Maj', 'maj',
+  'm7', 'm9', 'm6', 'ø7', '°7', 'Δ7', 'm', 'M', 'ø', '°', 'Δ', '[+]', '5', '6', '7', '9', '11', '13',
+  '1', '2', '3', '4', '8', '10', '12',
+]
+const CHORD_SUFFIX = `((?:${CHORD_SUFFIXES.join('|')})?(?:\\([^)]+\\))?)`
+const CHORD_ROOT = '([A-G])([#b]?)'
+const CHORD_BASS = '(?:\\/([A-G][#b]?))?'
+export const CHORD_RE = new RegExp(`${CHORD_ROOT}${CHORD_SUFFIX}${CHORD_BASS}`, 'g')
+export const CHORD_TOKEN_RE = new RegExp(`^${CHORD_ROOT}${CHORD_SUFFIX}${CHORD_BASS}$`)
 
 export function transposeChord(token: string, semitones: number, useFlat = false): string {
   const m = /^([A-G])([#b]?)(.*?)(?:\/([A-G][#b]?))?$/.exec(token.trim())
@@ -33,8 +43,8 @@ export function transposeChord(token: string, semitones: number, useFlat = false
 function isChordLine(line: string): boolean {
   const tokens = line.trim().split(/\s+/).filter(Boolean)
   if (!tokens.length) return false
-  const ok = tokens.filter((t) => /^[A-G][#b]?[a-z0-9]*(\/[A-G][#b]?)?$/.test(t))
-  return ok.length / tokens.length >= 0.6
+  const valid = tokens.filter((token) => CHORD_TOKEN_RE.test(token))
+  return valid.length / tokens.length >= 0.6
 }
 
 function replacePreservingWidth(line: string, pairs: { start: number; end: number; to: string }[]): string {
@@ -103,7 +113,7 @@ export function renderChordLine(line: string) {
   return parts
 }
 
-export const CHORD_QUALITIES = ['', 'm', '7', 'm7', 'maj7', 'sus4', 'sus2', 'add9', 'dim', 'aug', '5', '9']
+export const CHORD_QUALITIES = ['', 'm', '7', 'm7', 'maj7', '7M', 'M7', '6M', 'M', 'sus4', 'sus2', 'add9', 'dim', 'aug', '5', '9']
 export const ROOTS = SHARP
 
 export function buildChordCatalog() {

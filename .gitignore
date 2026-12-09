@@ -11,3 +11,10 @@ playwright-report/
 .DS_Store
 data/master.local.json
 data/backup-raw.local.json
+imports/
+artifacts/
+release/
+public/downloads/*.apk
+public/downloads/*.exe
+public/downloads/*.dmg
+public/downloads/*.zip

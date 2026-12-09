@@ -17,20 +17,60 @@
   .link { @apply text-accent hover:underline; }
 }
 
+/* Guarda global de layout: nenhum elemento largo pode empurrar a página
+   para fora da tela (no celular isso desloca o site inteiro e cria a faixa
+   preta ao lado). Elementos que precisam rolar usam overflow próprio. */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+}
+#root { max-width: 100%; }
+
 .scrollbar::-webkit-scrollbar { width: 10px; height: 10px; }
 .scrollbar::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 8px; }
 .scrollbar::-webkit-scrollbar-track { background: transparent; }
 
-.chord-token { color: var(--color-accent); font-weight: 600; }
+/* Carrosséis e barras horizontais: a rolagem continua, mas a barra não aparece. */
+.scrollbar-hide,
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar,
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar.scrollbar-hide::-webkit-scrollbar,
+.scrollbar.no-scrollbar::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+/* Em áreas que rolam nos dois eixos, esconde apenas a barra horizontal. */
+.no-x-scrollbar::-webkit-scrollbar:horizontal { display: none !important; height: 0 !important; }
+
+.chord-token { color: inherit; font-weight: 600; }
 .chord-sheet { white-space: pre; tab-size: 2; font-family: var(--font-mono); font-size: 14px; line-height: 21px; }
 .section-active { background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
+
+/* Palco da apresentação: mesma leitura de linha do Base44 (borda verde na parte ativa). */
+.stage-sheet > div {
+  border-left: 4px solid transparent;
+  margin-left: -0.75rem;
+  padding-left: 0.75rem;
+  scroll-margin-top: 90px;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.stage-sheet > div.font-sans { font-family: var(--font-mono); font-weight: 600; }
+.stage-sheet > .part-active { border-left-color: #00ff7f; background: rgb(0 255 127 / 0.1); }
+.stage-sheet .section-active { border-left-color: #00ff7f; background: rgb(0 255 127 / 0.2); }
+
+.stage-chords-lg { font-size: 1.3em !important; font-weight: 700; line-height: inherit; }
 
 @page { margin: 15mm; }
 @media print {
   header, footer, nav, .no-print { display: none !important; }
   body, main, .sheet-print { background: #fff !important; color: #000 !important; }
   .sheet-print { border: 0 !important; box-shadow: none !important; overflow: visible !important; padding: 0 !important; }
-  .sheet-print .chord-sheet * { color: #000 !important; }
   .sheet-print .chord-sheet {
     font-size: var(--print-font, 12pt) !important;
     line-height: 1.35 !important;

@@ -1,9 +1,6 @@
 import type { DB, EntityName } from '../types'
 
-export const MASTER_FILENAME = 'mrq-cifras-master.json'
-export const BACKUP_FOLDER = 'MRQ Cifras/backups'
-
-const CORE: EntityName[] = ['songs', 'repertoires', 'groups', 'notes', 'comments', 'user']
+const CORE: EntityName[] = ['songs', 'repertoires', 'groups', 'notes', 'comments', 'churchEvents', 'user']
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/
 
 export type MasterFile = {
@@ -50,6 +47,7 @@ export function parseMaster(raw: string): DB {
     groups: structuredClone(tables.groups) as DB['groups'],
     notes: structuredClone(tables.notes) as DB['notes'],
     comments: structuredClone(tables.comments) as DB['comments'],
+    churchEvents: structuredClone(tables.churchEvents) as DB['churchEvents'],
     zoomLocked: false,
     user: (asArray(tables.user)[0] ?? {}) as DB['user'],
     pending: [],

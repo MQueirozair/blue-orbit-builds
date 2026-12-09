@@ -1,10 +1,6 @@
+import { CHORD_TOKEN_RE } from './chords'
+
 const ARTICLES = /^(os|as|uns|umas|uma|um|the|an|a|o)\s+/i
-const CHORD_QUALITY = '(?:m|mi|min|M|Maj|maj|Δ|dim|°|aug|\\+|ø|sus[24])?'
-const CHORD_EXTENSION = '(?:5|6|7|9|11|13)?'
-const CHORD_MODIFIER = '(?:(?:add|no|alt)\\d*)?'
-const CHORD_PART = `[A-G][#b]?${CHORD_QUALITY}${CHORD_EXTENSION}${CHORD_MODIFIER}(?:\\([^)]+\\))?`
-const CHORD_PATTERN = new RegExp(`^${CHORD_PART}(?:/[A-G][#b]?)?$`)
-const CHORD_TOKEN = new RegExp(CHORD_PATTERN.source, 'i')
 
 export function normalizeText(text: string): string {
   return text
@@ -30,7 +26,7 @@ export function isSectionLine(line: string): boolean {
 }
 
 export function isChordToken(token: string): boolean {
-  return CHORD_TOKEN.test(token.trim())
+  return CHORD_TOKEN_RE.test(token.trim())
 }
 
 export function isChordLineLoose(line: string): boolean {

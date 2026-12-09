@@ -29,15 +29,20 @@ npm run cap:sync
 npm run cap:android   # ou abra ios/App/App.xcworkspace no Xcode
 ```
 
-O build e a assinatura iOS exigem **macOS** com Xcode; o projeto iOS pode ser gerado no Windows, mas não compilado aqui. Antes de publicar, configure o `clientId` do Google Drive em `capacitor.config.ts` (ou variável do host) — nenhuma credencial fica no bundle.
+O build e a assinatura iOS exigem **macOS** com Xcode; o projeto iOS pode ser gerado no Windows, mas não compilado aqui. O app não guarda credenciais no bundle; a sincronização usa o Supabase configurado no host.
 
 ## Hospedagem web
 
-O bundle estático usa Cloudflare Pages (`wrangler.toml`, saída `dist/`). O procedimento, as variáveis injetadas no host (`VITE_GOOGLE_CLIENT_ID`) e a regra de que **publicar exige go explícito** estão em [`docs/deploy.md`](docs/deploy.md). `data/master.local.json`, `data/backup-raw.local.json` e `.env` nunca entram no bundle.
+O bundle estático usa Cloudflare Pages (`wrangler.toml`, saída `dist/`). O procedimento, as variáveis injetadas no host (`VITE_GOOGLE_CLIENT_ID`, `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`) e a regra de que **publicar exige go explícito** estão em [`docs/deploy.md`](docs/deploy.md). `data/master.local.json`, `data/backup-raw.local.json` e `.env` nunca entram no bundle.
 
 ## Banco local de teste
 
 `npm run db:local` cria `data/mrq-cifras-local.db` (SQLite) com 23 tabelas do schema da arquitetura e 33 registros fictícios — dois usuários locais, três cifras, um repertório com setlist, grupo, evento, escala, notas, comentários, enquete, conversa, auditoria e assinatura `free`. É um fixture isolado: **não é o banco de produção e não é usado pelo app web**, que continua gravando em `localStorage`. Serve para testar consultas, constraints e futura camada de dados.
+
+### Base real ligada na primeira abertura
+
+`imports/mrq-cifras-local-db.json` (233 cifras do backup de 2025-11-05) é carregado por `src/lib/db/imported.ts` no boot. O app mescla essas cifras com o que já existe no dispositivo — repertórios, grupos, notas e perfil locais ficam intactos — e grava a marca `mrqcifras.importedDb` para não repetir a carga. Em builds o JSON vira um chunk separado, carregado sob demanda.
+
 
 O `.env` deste diretório contém apenas valores locais de teste (`DATABASE_URL` apontando para o SQLite e endpoints do FCC/Ollama já ativos nesta máquina). Nenhum segredo real deve ser colocado nele; em produção, injete as variáveis no host. O `.gitignore` exclui `.env` e `*.db`.
 

@@ -1,0 +1,17 @@
+{
+  "updatedAt": "2026-12-08",
+  "files": {
+    "windows": {
+      "url": "https://drive.google.com/drive/folders/1xjdzpH7zOSx5d25Bwzqnm6I8N4YMjKLc",
+      "label": "Instalador Windows (Drive)",
+      "size": 130393878,
+      "local": true
+    },
+    "android": {
+      "url": "https://drive.google.com/file/d/1E0BFf-twOEGbkrw6rtLKJJYxZtYEeyuH/view",
+      "label": "MRQ-Cifras.apk",
+      "size": 46324164,
+      "local": true
+    }
+  }
+}

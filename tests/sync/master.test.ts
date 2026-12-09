@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { emptyDb } from '../../src/lib/db'
-import { MASTER_FILENAME, BACKUP_FOLDER, parseMaster, serializeMaster } from '../../src/lib/sync/master'
+import { parseMaster, serializeMaster } from '../../src/lib/sync/master'
 
 describe('master file', () => {
   it('parseMaster rejeita JSON inválido sem apagar nada', () => {
@@ -8,7 +8,17 @@ describe('master file', () => {
   })
 
   it('serializeMaster inclui todas as tabelas', () => {
-    expect(Object.keys(serializeMaster(emptyDb()).tables)).toEqual(['songs', 'repertoires', 'groups', 'notes', 'comments', 'user'])
+    expect(Object.keys(serializeMaster(emptyDb()).tables)).toEqual(['songs', 'repertoires', 'groups', 'notes', 'comments', 'churchEvents', 'user'])
+  })
+
+  it('roundtrip preserva eventos da igreja', () => {
+    const db = emptyDb()
+    db.churchEvents.push({
+      id: 'ev1', title: 'Culto', date: '2026-12-25', startTime: '09:30', location: 'Santuário',
+      category: 'culto', createdAt: '2026-11-29T00:00:00.000Z',
+    })
+    const parsed = parseMaster(JSON.stringify(serializeMaster(db)))
+    expect(parsed.churchEvents[0].title).toBe('Culto')
   })
 
   it('roundtrip preserva músicas e perfil', () => {
@@ -29,10 +39,5 @@ describe('master file', () => {
     const valid = serializeMaster(emptyDb())
     expect(() => parseMaster(JSON.stringify({ ...valid, schemaVersion: 2 }))).toThrow('master inválido')
     expect(() => parseMaster(JSON.stringify({ ...valid, updatedAt: 'ontem' }))).toThrow('master inválido')
-  })
-
-  it('expõe os nomes de arquivo e pasta do Drive', () => {
-    expect(MASTER_FILENAME).toBe('mrq-cifras-master.json')
-    expect(BACKUP_FOLDER).toBe('MRQ Cifras/backups')
   })
 })

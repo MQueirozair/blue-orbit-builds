@@ -8,9 +8,18 @@ describe('section navigation helpers', () => {
     expect(sectionColor('xyz')).toBe('#2b313a')
   })
 
-  test('abbreviates repeated chorus and plain verse', () => {
-    expect(abbreviateSection({ name: 'Refrão 2' })).toBe('REF 2')
-    expect(abbreviateSection({ name: 'Verso' })).toBe('V')
+  test('numera sempre verso, refrão, pré-refrão e ponte', () => {
+    expect(abbreviateSection({ name: 'Verso' })).toBe('V1')
+    expect(abbreviateSection({ name: 'Primeira Parte' })).toBe('V1')
+    expect(abbreviateSection({ name: 'Refrão', occurrence: 1 })).toBe('REF1')
+    expect(abbreviateSection({ name: 'Refrão', occurrence: 2 })).toBe('REF2')
+    expect(abbreviateSection({ name: 'Ponte', occurrence: 1 })).toBe('PON1')
+  })
+
+  test('abreviações não numeradas só recebem número quando repetidas', () => {
+    expect(abbreviateSection({ name: 'Intro' })).toBe('INT')
+    expect(abbreviateSection({ name: 'Final' })).toBe('FIN')
+    expect(abbreviateSection({ name: 'Solo', occurrence: 2 })).toBe('SOL2')
   })
 
   test('converts hex to rgba and clamps opacity to a minimum of 10', () => {

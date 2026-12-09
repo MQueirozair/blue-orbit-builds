@@ -41,7 +41,7 @@ export function abbreviateSection(section: SectionRef): string {
   const base = found ? found.abbr : normalized.slice(0, 3).toUpperCase()
   const occurrenceMatch = raw.match(/\b(\d+)\s*$/)
   const occurrence = section.occurrence ?? (occurrenceMatch ? Number(occurrenceMatch[1]) : 1)
-  if (NUMBERED.test(base)) return occurrence > 1 ? `${base} ${occurrence}` : base
+  if (NUMBERED.test(base)) return `${base}${occurrence}`
   return occurrence > 1 ? `${base}${occurrence}` : base
 }
 

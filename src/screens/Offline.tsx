@@ -2,8 +2,9 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Cloud, Database, Download, HardDrive, Upload, WifiOff } from 'lucide-react'
 import { useDb, store, useStorageError, STORAGE_LIMIT_BYTES } from '../lib/store'
-import { Button, Card, PageTitle, useToast } from '../components/ui'
-import SyncBadge from '../components/SyncBadge'
+import { Button, Card, Modal, PageTitle, useToast } from '../components/ui'
+import CloudBadge from '../components/CloudBadge'
+import { downloadCloudToLocal } from '../lib/cloud'
 
 export default function Offline() {
   const db = useDb()
@@ -11,6 +12,8 @@ export default function Offline() {
   const toast = useToast()
   const fileRef = useRef<HTMLInputElement>(null)
   const [tab, setTab] = useState<'repertoires' | 'songs'>('repertoires')
+  const [confirmDownload, setConfirmDownload] = useState(false)
+  const [busyCloud, setBusyCloud] = useState(false)
   const usedMB = store.usedBytes() / 1024 / 1024
   const pct = Math.min(100, (usedMB / (STORAGE_LIMIT_BYTES / 1024 / 1024)) * 100)
 
@@ -32,15 +35,23 @@ export default function Offline() {
     if (fileRef.current) fileRef.current.value = ''
   }
 
+  async function baixarDoSupabase() {
+    setBusyCloud(true)
+    try {
+      const result = await downloadCloudToLocal()
+      toast(result.ok ? 'success' : 'error', result.message)
+    } finally { setBusyCloud(false); setConfirmDownload(false) }
+  }
+
   return <div>
     <PageTitle title="Repertório Offline" subtitle="Seus dados ficam disponíveis neste dispositivo e podem ser exportados a qualquer momento." />
     {storageError && <div role="alert" className="mb-3 rounded-md border border-danger bg-surface p-3 text-sm text-danger">{storageError}</div>}
     <div className="grid gap-4 lg:grid-cols-3">
       <Card className="p-4 lg:col-span-2">
         <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold"><HardDrive size={18} className="text-accent" /> Armazenamento usado</h2>
-        <div className="mb-1 flex justify-between text-sm"><span>{usedMB.toFixed(1)} MB / 5.0 MB</span><span className="text-muted">{pct.toFixed(0)}%</span></div>
+        <div className="mb-1 flex justify-between text-sm"><span>{usedMB.toFixed(1)} MB / {(STORAGE_LIMIT_BYTES / 1024 / 1024).toFixed(0)} MB</span><span className="text-muted">{pct.toFixed(0)}%</span></div>
         <div className="h-2 overflow-hidden rounded-pill bg-surface-2"><div className="h-full rounded-pill bg-accent" style={{ width: `${pct}%` }} /></div>
-        <p className="mt-2 text-xs text-muted">5 MB por dispositivo nesta versão. Se o limite for atingido, a escrita é desfeita e você vê um aviso — exporte o backup para guardar mais.</p>
+        <p className="mt-2 text-xs text-muted">Limite por dispositivo nesta versão. Se o limite for atingido, a escrita é desfeita e você vê um aviso — exporte o backup para guardar mais.</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button variant="primary" onClick={backup}><Download size={15} /> Salvar backup</Button>
           <Button onClick={() => fileRef.current?.click()}><Upload size={15} /> Restaurar backup</Button>
@@ -57,9 +68,13 @@ export default function Offline() {
       </Card>
     </div>
     <Card className="p-4 mt-4">
-      <h2 className="mb-2 flex items-center gap-2 text-lg font-semibold"><Cloud size={18} className="text-accent" /> Sincronização com o Drive</h2>
-      <p className="mb-3 text-sm text-muted">Suas edições offline ficam na fila e sobem para o Google Drive quando a conexão volta.</p>
-      <SyncBadge />
+      <h2 className="mb-2 flex items-center gap-2 text-lg font-semibold"><Cloud size={18} className="text-accent" /> Sincronização com o Supabase</h2>
+      <p className="mb-3 text-sm text-muted">Suas edições offline ficam na fila e sobem para o Supabase quando a conexão volta. A base deste aparelho continua funcionando sem internet.</p>
+      <CloudBadge />
+      <p className="mt-3 text-xs text-muted">A sincronização usa a sua conta Google no Supabase. Em Administração → Supabase você vê, edita, envia e baixa toda a base da nuvem.</p>
+      <div className="mt-4">
+        <Button size="sm" variant="primary" onClick={() => setConfirmDownload(true)} disabled={busyCloud}><Download size={13} /> Baixar do Supabase</Button>
+      </div>
     </Card>
     <div className="mt-4">
       <div className="mb-2 flex gap-2">
@@ -76,5 +91,12 @@ export default function Offline() {
         {!(tab === 'repertoires' ? db.repertoires.length : db.songs.length) && <p className="p-6 text-center text-sm text-muted">Nada em cache ainda.</p>}
       </Card>
     </div>
+    <Modal open={confirmDownload} onClose={() => setConfirmDownload(false)} title="Baixar do Supabase">
+      <p className="text-sm text-muted">Os dados do Supabase vão <strong className="text-text">substituir</strong> a base deste dispositivo. Alterações locais que ainda não foram enviadas serão perdidas.</p>
+      <div className="mt-4 flex justify-end gap-2">
+        <Button variant="ghost" size="sm" onClick={() => setConfirmDownload(false)}>Cancelar</Button>
+        <Button variant="primary" size="sm" onClick={baixarDoSupabase} disabled={busyCloud}>Baixar</Button>
+      </div>
+    </Modal>
   </div>
 }

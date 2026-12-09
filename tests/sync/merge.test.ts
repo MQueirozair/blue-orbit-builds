@@ -50,4 +50,15 @@ describe('mergeSnapshots', () => {
     expect(result.db.songs[0].title).toBe('Versão local')
     expect(result.conflicts).toHaveLength(0)
   })
+
+  it('aceita snapshot local antigo sem churchEvents', () => {
+    const local = emptyDb() as ReturnType<typeof emptyDb> & { churchEvents?: unknown[] }
+    delete local.churchEvents
+    const remote = emptyDb()
+
+    const result = mergeSnapshots(local as ReturnType<typeof emptyDb>, remote)
+
+    expect(result.db.churchEvents).toEqual([])
+    expect(result.db.songs).toEqual([])
+  })
 })

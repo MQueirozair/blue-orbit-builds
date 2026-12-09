@@ -12,7 +12,7 @@ export type MergeResult = { db: DB; conflicts: Conflict[]; applied: number }
 
 type RecordLike = { id: string; updatedAt?: string; deletedAt?: string }
 
-const COLLECTIONS: Exclude<EntityName, 'user'>[] = ['songs', 'repertoires', 'groups', 'notes', 'comments']
+const COLLECTIONS: Exclude<EntityName, 'user'>[] = ['songs', 'repertoires', 'groups', 'notes', 'comments', 'churchEvents']
 
 const timestamp = (record: RecordLike): string => record.updatedAt ?? ''
 const deletedAt = (record: RecordLike): string => record.deletedAt ?? ''
@@ -24,7 +24,7 @@ export function mergeSnapshots(local: DB, remote: DB): MergeResult {
   let applied = 0
 
   for (const entity of COLLECTIONS) {
-    const localList = db[entity] as RecordLike[]
+    const localList = ((db[entity] as RecordLike[] | undefined) ?? [])
     const remoteList = (remote[entity] as RecordLike[]) ?? []
     const remoteById = new Map(remoteList.map(record => [record.id, record]))
     const result: RecordLike[] = []
