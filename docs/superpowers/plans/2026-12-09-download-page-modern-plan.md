@@ -32,45 +32,45 @@
 
 **Files:**
 - Modify: `src/screens/Download.tsx:106-193`
-- Test: validação visual manual e `npm run build`
+- Test: `tests/Download.test.ts`, validação visual manual e `npm run build`
 
 **Interfaces:**
 - Consumes: `PLATFORMS`, `manifest.files`, `recommended`, `Card`, `PageTitle`.
 - Produces: página com destaque visual do dispositivo recomendado e cartões compactos para os demais.
 
-- [ ] **Step 1: Confirmar o estado atual**
+- [x] **Step 1: Confirmar o estado atual**
 
 Verificar que os cartões usam `manifest.files`, que o dispositivo recomendado usa `recommended` e que o bloco “Gerar um instalador” não está mais presente.
 
-- [ ] **Step 2: Reorganizar o cabeçalho da página**
+- [x] **Step 2: Reorganizar o cabeçalho da página**
 
 Manter `PageTitle`, mas reduzir texto secundário e transformar o dispositivo recomendado em uma área visual de destaque, preservando o selo de atualização e o texto de gratuidade.
 
-- [ ] **Step 3: Criar o cartão principal do dispositivo recomendado**
+- [x] **Step 3: Criar o cartão principal do dispositivo recomendado**
 
 Usar o `Platform` correspondente a `recommended`, ícone, nome, resumo e o mesmo ramo de download já existente (`url`, `mirror` ou instruções). O cartão deve ser visualmente mais forte apenas quando houver uma plataforma detectada.
 
-- [ ] **Step 4: Ajustar os cartões dos demais sistemas**
+- [x] **Step 4: Ajustar os cartões dos demais sistemas**
 
 Exibir os sistemas não recomendados em uma grade compacta, mantendo os estados “Pronto para baixar”, “Espelho disponível” e “Instalador ainda não publicado” sem alterar os links.
 
-- [ ] **Step 5: Preservar acessibilidade e responsividade**
+- [x] **Step 5: Preservar acessibilidade e responsividade**
 
 Manter títulos semânticos, textos de botão descritivos, `target="_blank"` com `rel="noreferrer"` nos links externos e classes responsivas para celular/tablet/desktop.
 
-- [ ] **Step 6: Executar o build**
+- [x] **Step 6: Executar o build**
 
 Run: `npm run build`
 
 Expected: TypeScript e Vite concluem sem erros; avisos existentes de chunk dinâmico podem permanecer.
 
-- [ ] **Step 7: Revisar a alteração**
+- [x] **Step 7: Revisar a alteração**
 
 Run: `git diff --check`
 
 Expected: nenhuma mensagem de erro de whitespace.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add src/screens/Download.tsx docs/superpowers/specs/2026-12-09-download-page-design.md docs/superpowers/plans/2026-12-09-download-page-modern-plan.md

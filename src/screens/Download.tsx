@@ -18,7 +18,7 @@ type Platform = {
   requirement: string
 }
 
-const PLATFORMS: Platform[] = [
+export const PLATFORMS: Platform[] = [
   {
     id: 'windows',
     name: 'Windows',
@@ -80,6 +80,25 @@ function formatSize(bytes?: number) {
   return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`
 }
 
+export function RecommendedPlatformActions({ platform, file }: { platform: Platform; file?: ManifestFile }) {
+  if (file?.url || file?.mirror) {
+    const href = file.url || file.mirror
+    return <a href={href} download={file.label || platform.file} target="_blank" rel="noreferrer"
+      className="btn-primary inline-flex items-center justify-center gap-2 whitespace-nowrap"><DownloadIcon size={16} /> Baixar agora</a>
+  }
+
+  return <div className="w-full sm:max-w-xs">
+    <span className="text-xs font-semibold text-amber-300">Instalador ainda não publicado</span>
+    <details className="group mt-2">
+      <summary className="cursor-pointer list-none text-sm font-semibold text-accent hover:underline">Ver como instalar ▾</summary>
+      <ol className="mt-3 list-decimal space-y-1 pl-5 text-xs leading-relaxed text-muted">
+        {platform.steps.map((step) => <li key={step}>{step}</li>)}
+      </ol>
+      <p className="mt-3 text-[11px] text-muted">{platform.requirement}</p>
+    </details>
+  </div>
+}
+
 export default function Download() {
   const [manifest, setManifest] = useState<Manifest>({ files: {} })
   const [recommended] = useState<PlatformId | null>(() => detectPlatform())
@@ -125,11 +144,7 @@ export default function Download() {
                 <p className="text-xs text-muted">{recommendedPlatform.summary}</p>
               </div>
             </div>
-            {file?.url ? <a href={file.url} download={file.label || recommendedPlatform.file} target="_blank" rel="noreferrer"
-              className="btn-primary inline-flex items-center justify-center gap-2 whitespace-nowrap"><DownloadIcon size={16} /> Baixar agora</a>
-              : file?.mirror ? <a href={file.mirror} download={file.label || recommendedPlatform.file} target="_blank" rel="noreferrer"
-                className="btn-primary inline-flex items-center justify-center gap-2 whitespace-nowrap"><DownloadIcon size={16} /> Baixar agora</a>
-                : <span className="text-xs font-semibold text-amber-300">Instalador ainda não publicado</span>}
+            <RecommendedPlatformActions platform={recommendedPlatform} file={file} />
           </div>
         </div>
       })()}
