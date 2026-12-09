@@ -1,6 +1,6 @@
 import { useEffect, useState, type ElementType } from 'react'
-import { Apple, Check, Copy, Download as DownloadIcon, Monitor, Smartphone, TabletSmartphone } from 'lucide-react'
-import { Button, Card, PageTitle, useToast } from '../components/ui'
+import { Apple, Check, Download as DownloadIcon, Monitor, Smartphone, TabletSmartphone } from 'lucide-react'
+import { Card, PageTitle } from '../components/ui'
 
 type PlatformId = 'windows' | 'mac' | 'iphone' | 'android'
 type ManifestFile = { url: string; label?: string; size?: number; mirror?: string }
@@ -81,7 +81,6 @@ function formatSize(bytes?: number) {
 }
 
 export default function Download() {
-  const toast = useToast()
   const [manifest, setManifest] = useState<Manifest>({ files: {} })
   const [recommended] = useState<PlatformId | null>(() => detectPlatform())
 
@@ -94,46 +93,58 @@ export default function Download() {
     return () => { alive = false }
   }, [])
 
-  async function copy(text: string) {
-    try {
-      await navigator.clipboard.writeText(text)
-      toast('success', 'Comando copiado.')
-    } catch {
-      toast('error', 'Não foi possível copiar. Selecione o texto manualmente.')
-    }
-  }
+  const recommendedPlatform = PLATFORMS.find((platform) => platform.id === recommended)
+  const otherPlatforms = PLATFORMS.filter((platform) => platform.id !== recommended)
 
   return <div className="mx-auto max-w-6xl px-4 pb-28">
-    <PageTitle title="Baixe o MRQ Cifras" subtitle="Windows, macOS, iPhone e Android — escolha seu dispositivo."
+    <PageTitle title="Baixe o MRQ Cifras" subtitle="Escolha onde você toca e instale sem complicação."
       actions={<span className="rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">Gratuito e sem anúncios</span>} />
 
-    <Card className="relative mb-5 overflow-hidden p-5 sm:p-6">
+    <Card className={`relative mb-5 overflow-hidden p-5 sm:p-6 ${recommendedPlatform ? 'border-accent/40' : ''}`}>
       <div aria-hidden className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-accent/10 blur-3xl" />
       <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-widest text-accent">Instale onde você toca</p>
           <h2 className="mt-2 text-xl font-bold sm:text-2xl">Suas cifras, do seu jeito, em qualquer tela.</h2>
           <p className="mt-2 text-sm text-muted">O acervo fica no seu dispositivo e sincroniza com o Supabase quando você conecta a conta.</p>
-          {recommended && <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent"><Check size={13} /> Detectamos seu dispositivo: {PLATFORMS.find((p) => p.id === recommended)?.name}</p>}
         </div>
         <div className="rounded-xl border border-border bg-bg/50 px-4 py-3 text-xs text-muted">
-          {manifest.updatedAt ? <>Artefatos atualizados em <span className="font-semibold text-text">{manifest.updatedAt}</span></> : 'Use o site para instalar pelo navegador'}
+          {manifest.updatedAt ? <>Atualizado em <span className="font-semibold text-text">{manifest.updatedAt}</span></> : 'Instalação simples pelo navegador'}
         </div>
       </div>
+      {recommendedPlatform && (() => {
+        const Icon = recommendedPlatform.icon
+        const file = manifest.files?.[recommendedPlatform.id]
+        return <div className="relative mt-6 rounded-2xl border border-accent/25 bg-accent/[0.06] p-4 sm:p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ring-1 ${recommendedPlatform.color}`}><Icon size={24} /></div>
+              <div>
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-accent"><Check size={12} /> Recomendado para você</span>
+                <h3 className="text-xl font-bold">{recommendedPlatform.name}</h3>
+                <p className="text-xs text-muted">{recommendedPlatform.summary}</p>
+              </div>
+            </div>
+            {file?.url ? <a href={file.url} download={file.label || recommendedPlatform.file} target="_blank" rel="noreferrer"
+              className="btn-primary inline-flex items-center justify-center gap-2 whitespace-nowrap"><DownloadIcon size={16} /> Baixar agora</a>
+              : file?.mirror ? <a href={file.mirror} download={file.label || recommendedPlatform.file} target="_blank" rel="noreferrer"
+                className="btn-primary inline-flex items-center justify-center gap-2 whitespace-nowrap"><DownloadIcon size={16} /> Baixar agora</a>
+                : <span className="text-xs font-semibold text-amber-300">Instalador ainda não publicado</span>}
+          </div>
+        </div>
+      })()}
     </Card>
 
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-      {PLATFORMS.map((platform) => {
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {otherPlatforms.map((platform) => {
         const Icon = platform.icon
         const file = manifest.files?.[platform.id]
-        const isRecommended = recommended === platform.id
-        return <Card key={platform.id} className={`flex flex-col p-4 ${isRecommended ? 'border-accent/40' : ''}`}>
+        return <Card key={platform.id} className="flex flex-col p-4">
           <div className="flex items-start justify-between gap-2">
             <div className={`flex h-11 w-11 items-center justify-center rounded-xl ring-1 ${platform.color}`}><Icon size={22} /></div>
-            {isRecommended && <span className="rounded-full bg-accent/10 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-accent">Recomendado</span>}
           </div>
           <h3 className="mt-3 text-lg font-bold">{platform.name}</h3>
-          <p className="mt-1 min-h-[72px] text-xs leading-relaxed text-muted">{platform.summary}</p>
+          <p className="mt-1 min-h-[60px] text-xs leading-relaxed text-muted">{platform.summary}</p>
           <div className="my-3 border-t border-border" />
           {file?.url ? <>
             <span className="mb-2 inline-flex items-center gap-2 text-xs font-semibold text-emerald-300"><Check size={14} /> Pronto para baixar {formatSize(file.size)}</span>
@@ -151,11 +162,6 @@ export default function Download() {
                 {platform.steps.map((step) => <li key={step}>{step}</li>)}
               </ol>
               <p className="mt-3 text-[11px] text-muted">{platform.requirement}</p>
-              <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-border bg-bg px-2 py-2">
-                <code className="col-start-1 row-start-1 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-[11px] text-orange-300">{platform.command}</code>
-                <button type="button" aria-label={`Copiar comando para ${platform.name}`} title="Copiar comando" onClick={() => copy(platform.command)}
-                  className="col-start-2 row-start-1 shrink-0 rounded p-1 text-muted hover:bg-white/5 hover:text-text"><Copy size={13} /></button>
-              </div>
             </details>
           </>}
         </Card>
@@ -175,19 +181,6 @@ export default function Download() {
             <p className="flex items-center gap-2 text-sm font-bold"><TabletSmartphone size={16} /> Android</p>
             <p className="mt-1 text-xs text-muted">No Chrome: menu ⋮ → “Instalar aplicativo” ou “Adicionar à tela inicial”.</p>
           </div>
-        </div>
-      </Card>
-      <Card className="p-5">
-        <h3 className="text-lg font-bold">Gerar um instalador</h3>
-        <p className="mt-1 text-sm text-muted">Rode os comandos na pasta do projeto. Os arquivos saem em <code className="font-mono text-orange-300">release/</code> e podem ser publicados em <code className="font-mono text-orange-300">public/downloads/</code>.</p>
-        <div className="mt-3 space-y-2">
-          {PLATFORMS.map((platform) => <div key={platform.id}
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-md border border-border bg-bg px-3 py-2 sm:grid-cols-[5.5rem_minmax(0,1fr)_auto]">
-            <span className="col-start-1 row-start-1 text-xs font-semibold">{platform.name}</span>
-            <code className="col-span-2 col-start-1 row-start-2 min-w-0 overflow-x-auto whitespace-nowrap font-mono text-[11px] text-orange-300 sm:col-span-1 sm:col-start-2 sm:row-start-1">{platform.command}</code>
-            <button type="button" aria-label={`Copiar comando de ${platform.name}`} title="Copiar comando" onClick={() => copy(platform.command)}
-              className="col-start-2 row-start-1 shrink-0 justify-self-end rounded p-1 text-muted hover:bg-white/5 hover:text-text sm:col-start-3"><Copy size={13} /></button>
-          </div>)}
         </div>
       </Card>
     </div>
