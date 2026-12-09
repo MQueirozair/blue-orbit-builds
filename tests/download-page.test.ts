@@ -27,14 +27,14 @@ afterEach(() => {
 })
 
 describe('página de download', () => {
-  test('mostra os quatro destinos e os comandos de build', () => {
+  test('mostra os quatro destinos e remove comandos técnicos', () => {
     render()
     const text = host?.textContent ?? ''
     for (const name of ['Windows', 'macOS', 'iPhone / iPad', 'Android']) expect(text).toContain(name)
-    expect(text).toContain('npm run dist:win')
-    expect(text).toContain('npm run dist:mac')
-    expect(text).toContain('cap sync ios')
-    expect(text).toContain('cap sync android')
+    expect(text).not.toContain('npm run dist:win')
+    expect(text).not.toContain('npm run dist:mac')
+    expect(text).not.toContain('cap sync ios')
+    expect(text).not.toContain('cap sync android')
     expect(text).toContain('Adicionar à Tela de Início')
     expect(host?.querySelectorAll('details').length).toBe(4)
   })
