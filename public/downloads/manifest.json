@@ -2,8 +2,8 @@
   "updatedAt": "2026-12-08",
   "files": {
     "windows": {
-      "url": "https://drive.google.com/drive/folders/1xjdzpH7zOSx5d25Bwzqnm6I8N4YMjKLc",
-      "label": "Instalador Windows (Drive)",
+      "url": "https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.1.0/MRQ-Cifras-Setup-0.1.0.exe",
+      "label": "Instalador Windows (arquivo único)",
       "size": 130393878,
       "local": true
     },
