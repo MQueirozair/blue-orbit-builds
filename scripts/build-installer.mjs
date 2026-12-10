@@ -29,7 +29,7 @@ if (target === 'win') {
     process.exit(2)
   }
   build()
-  run('npx', ['electron-builder', '--mac', '--publish', 'never'])
+  run('npx', ['electron-builder', '--mac', '--x64', '--arm64', '--publish', 'never'])
   note('Imagem em release/MRQ Cifras.dmg')
 } else if (target === 'android') {
   build()
