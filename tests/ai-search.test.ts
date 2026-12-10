@@ -92,4 +92,22 @@ describe('importOnlineResult', () => {
     expect(result.prepared.texto).toContain('Letra da música')
     expect(result.prepared.formato.tom).toBe('A')
   })
+
+  test('preserva vídeo YouTube normalizado na prévia importada', async () => {
+    const html = '<html><body><h1>Teste com vídeo</h1><iframe src="https://www.youtube.com/embed/abcdefghijk"></iframe><pre><b>A</b> <b>D</b><br>Letra da música bem longa para passar na validação</pre></body></html>'
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, text: async () => html })))
+    const result = await importOnlineResult(URL_1)
+    expect(result.prepared.formato.youtube).toBe('https://www.youtube.com/watch?v=abcdefghijk')
+    expect(result.prepared.formato.videos).toEqual([
+      expect.objectContaining({ url: 'https://www.youtube.com/watch?v=abcdefghijk' }),
+    ])
+  })
+
+  test('ignora vídeo que não seja YouTube', async () => {
+    const html = '<html><body><h1>Teste sem vídeo permitido</h1><iframe src="https://video.example.com/embed/unsafe"></iframe><pre><b>A</b> <b>D</b><br>Letra da música bem longa para passar na validação</pre></body></html>'
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, text: async () => html })))
+    const result = await importOnlineResult(URL_1)
+    expect(result.prepared.formato.youtube).toBe('')
+    expect(result.prepared.formato.videos).toEqual([])
+  })
 })
