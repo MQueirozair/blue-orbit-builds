@@ -13,7 +13,7 @@ import SheetSectionControls from '../components/SheetSectionControls'
 import CloudBadge from '../components/CloudBadge'
 import ImportLinkDialog from '../components/ImportLinkDialog'
 import { importOnlineResult, refineQueryWithAI, searchOnline, type OnlineResult } from '../lib/aiSearch'
-import type { PreparedChord } from '../lib/importLink'
+import { youtubeUrl, type PreparedChord } from '../lib/importLink'
 import type { UserProfile } from '../lib/types'
 import { maskPhone, resizePhoto } from '../lib/photo'
 import { attendanceStats, isGroupMember, isGroupOwner, groupRoster, norm, pendingInvite, pendingRequest, visibleRepertoires } from '../lib/groupAccess'
@@ -911,6 +911,8 @@ export function AISongFinder() {
   const [preview, setPreview] = useState<{ url: string; prepared: PreparedChord } | null>(null)
   const [previewBusy, setPreviewBusy] = useState(false)
   const visibleOnline = onlineSite ? onlineResults.filter((r) => r.site === onlineSite) : onlineResults
+  const previewVideoUrl = preview ? youtubeUrl(preview.prepared.formato.youtube || '') : ''
+  const previewVideoId = previewVideoUrl ? new URL(previewVideoUrl).searchParams.get('v') : null
 
   async function runOnlineSearch() {
     const original = onlineQuery.trim()
@@ -1010,9 +1012,23 @@ export function AISongFinder() {
               <Button variant="secondary" onClick={() => saveOnline(false)}><Upload size={15} /> Salvar como nova cifra</Button>
               <Button variant="primary" onClick={() => saveOnline(true)}><PencilLine size={15} /> Enviar para o editor</Button>
             </div>
-          </div>
-          <p className="text-xs text-muted">Artista: {preview.prepared.formato.artista || '—'} · Tom: {preview.prepared.formato.tom || '—'} · Capo: {preview.prepared.formato.capo ?? 0}</p>
-          <ChordSheet content={preview.prepared.texto} className="scrollbar max-h-72 overflow-auto rounded-sm bg-bg p-4" />
+           </div>
+           <p className="text-xs text-muted">Artista: {preview.prepared.formato.artista || '—'} · Tom: {preview.prepared.formato.tom || '—'} · Capo: {preview.prepared.formato.capo ?? 0}</p>
+           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+             <a className="inline-flex items-center gap-1 text-muted hover:text-accent" href={preview.url} target="_blank" rel="noreferrer">Ver página de origem <ExternalLink size={12} /></a>
+             {previewVideoUrl && <a className="inline-flex items-center gap-1 text-muted hover:text-accent" href={previewVideoUrl} target="_blank" rel="noreferrer">Abrir vídeo <ExternalLink size={12} /></a>}
+           </div>
+           {previewVideoId ? <div className="overflow-hidden rounded-lg border border-border bg-bg">
+             <iframe
+               className="aspect-video w-full"
+               src={`https://www.youtube.com/embed/${previewVideoId}`}
+               title={`Vídeo de ${preview.prepared.formato.titulo || 'música'}`}
+               loading="lazy"
+               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+               allowFullScreen
+             />
+           </div> : <p className="rounded-md border border-border bg-bg/40 p-3 text-xs text-muted">Nenhum vídeo do YouTube foi encontrado para esta cifra.</p>}
+           <ChordSheet content={preview.prepared.texto} className="scrollbar max-h-72 overflow-auto rounded-sm bg-bg p-4" />
           <Textarea label="Conferir e editar o texto antes de salvar" rows={10} value={preview.prepared.texto}
             onChange={(e) => setPreview({ ...preview, prepared: { ...preview.prepared, texto: e.target.value } })} />
         </Card>}
