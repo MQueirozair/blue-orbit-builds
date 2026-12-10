@@ -13,6 +13,8 @@ npx wrangler pages deploy dist --project-name mrq-cifras
 
 `wrangler.toml` define `pages_build_output_dir = "dist"`. No painel do Cloudflare Pages, aponte o projeto para este repositório ou use o comando acima. O domínio definitivo ainda precisa ser escolhido pelo usuário.
 
+O projeto `mrq-cifras` **não tem repositório Git conectado** no painel, então um push na `main` não publica o site. Alternativa usada quando o terminal não está autenticado no Wrangler: gere o zip do `dist/` **sem** os instaladores grandes de `downloads/` (limite de 5 MiB no upload pelo painel) e envie em *Workers & Pages → mrq-cifras → Deployments → Create deployment*.
+
 ## Credenciais
 
 - Crie um projeto no Supabase e rode a migração `supabase/migrations/20261206000000_create_mrq_records.sql` no SQL Editor.
