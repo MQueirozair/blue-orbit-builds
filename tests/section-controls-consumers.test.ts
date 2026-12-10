@@ -114,4 +114,16 @@ describe('controles de partes nos demais consumidores da cifra', () => {
     fillTextarea(content)
     expect(bar()).not.toBeNull()
   })
+
+  test('AISongFinder abre a importação por link', () => {
+    mount(createElement(MemoryRouter, null, createElement(AISongFinder)))
+    const onlineTab = [...host!.querySelectorAll('[role="tab"]')].find((el) => el.textContent === 'Buscar na internet') as HTMLElement
+    expect(onlineTab).not.toBeNull()
+    act(() => { onlineTab.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+    const importButton = [...host!.querySelectorAll('button')].find((el) => el.textContent?.includes('Importar pelo link')) as HTMLElement
+    expect(importButton).not.toBeNull()
+    act(() => { importButton.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+    expect(host?.textContent).toContain('Importar pelo link')
+    expect(host?.querySelector('[role="dialog"]')).not.toBeNull()
+  })
 })

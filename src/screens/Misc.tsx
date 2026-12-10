@@ -906,6 +906,7 @@ export function AISongFinder() {
   const [onlineResults, setOnlineResults] = useState<OnlineResult[]>([])
   const [onlineStatus, setOnlineStatus] = useState('')
   const [onlineBusy, setOnlineBusy] = useState(false)
+  const [linkOpen, setLinkOpen] = useState(false)
   const [selectedUrl, setSelectedUrl] = useState('')
   const [preview, setPreview] = useState<{ url: string; prepared: PreparedChord } | null>(null)
   const [previewBusy, setPreviewBusy] = useState(false)
@@ -982,9 +983,12 @@ export function AISongFinder() {
             </Select>
             <div className="flex items-end pb-2"><Switch checked={useAI} onChange={setUseAI} label="Usar IA para refinar a busca" /></div>
           </div>
-          <Button variant="primary" disabled={!onlineQuery.trim() || onlineBusy} onClick={() => void runOnlineSearch()}>
-            {onlineBusy ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />} {onlineBusy ? 'Buscando…' : 'Buscar na internet'}
-          </Button>
+           <div className="flex flex-wrap gap-2">
+             <Button variant="primary" disabled={!onlineQuery.trim() || onlineBusy} onClick={() => void runOnlineSearch()}>
+               {onlineBusy ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />} {onlineBusy ? 'Buscando…' : 'Buscar na internet'}
+             </Button>
+             <Button variant="secondary" onClick={() => setLinkOpen(true)}><Link2 size={15} /> Importar pelo link</Button>
+           </div>
           <p className="text-xs text-info" role="status">{onlineStatus}</p>
         </Card>
         {!!visibleOnline.length && <Card className="p-4">
@@ -1032,7 +1036,8 @@ export function AISongFinder() {
           </div>
           <p className="text-xs text-muted">Remove espaços no fim das linhas e quebras repetidas, sem mexer na letra.</p>
         </Card>
-          : <Card className="p-4 space-y-3"><p className="text-sm text-muted">Escolha um tom no Gerador de Harmonia para ver progressões sugeridas. Você também pode usar o Dicionário de acordes.</p><div className="flex flex-wrap gap-2"><Link className="btn-secondary" to="/harmony">Abrir gerador</Link><Link className="btn-secondary" to="/chords">Dicionário de acordes</Link></div></Card>}
+           : <Card className="p-4 space-y-3"><p className="text-sm text-muted">Escolha um tom no Gerador de Harmonia para ver progressões sugeridas. Você também pode usar o Dicionário de acordes.</p><div className="flex flex-wrap gap-2"><Link className="btn-secondary" to="/harmony">Abrir gerador</Link><Link className="btn-secondary" to="/chords">Dicionário de acordes</Link></div></Card>}
+     <ImportLinkDialog open={linkOpen} onClose={() => setLinkOpen(false)} />
   </div>
 }
 
