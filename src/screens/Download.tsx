@@ -81,10 +81,17 @@ function formatSize(bytes?: number) {
 }
 
 export function RecommendedPlatformActions({ platform, file }: { platform: Platform; file?: ManifestFile }) {
+  const mirror = file?.url && file?.mirror
+    ? <a href={file.mirror} download={platform.file} target="_blank" rel="noreferrer"
+        className="text-xs font-semibold text-accent hover:underline">Baixar versão Apple Silicon</a>
+    : null
   if (file?.url || file?.mirror) {
     const href = file.url || file.mirror
-    return <a href={href} download={file.label || platform.file} target="_blank" rel="noreferrer"
-      className="btn-primary inline-flex items-center justify-center gap-2 whitespace-nowrap"><DownloadIcon size={16} /> Baixar agora</a>
+    return <div className="flex flex-col items-start gap-2">
+      <a href={href} download={file.label || platform.file} target="_blank" rel="noreferrer"
+        className="btn-primary inline-flex items-center justify-center gap-2 whitespace-nowrap"><DownloadIcon size={16} /> Baixar agora</a>
+      {mirror}
+    </div>
   }
 
   return <div className="w-full sm:max-w-xs">
@@ -165,6 +172,8 @@ export default function Download() {
             <span className="mb-2 inline-flex items-center gap-2 text-xs font-semibold text-emerald-300"><Check size={14} /> Pronto para baixar {formatSize(file.size)}</span>
             <a href={file.url} download={file.label || platform.file} target="_blank" rel="noreferrer"
               className="btn-primary inline-flex items-center justify-center gap-2"><DownloadIcon size={16} /> Baixar {file.label || platform.file}</a>
+            {file.mirror ? <a href={file.mirror} download={platform.file} target="_blank" rel="noreferrer"
+              className="mt-2 text-center text-xs font-semibold text-accent hover:underline">Versão Apple Silicon (arm64)</a> : null}
           </> : file?.mirror ? <>
             <span className="mb-2 inline-flex items-center gap-2 text-xs font-semibold text-emerald-300"><Check size={14} /> Espelho disponível</span>
             <a href={file.mirror} download={file.label || platform.file} target="_blank" rel="noreferrer"

@@ -1,16 +1,29 @@
 {
-  "updatedAt": "2026-12-08",
+  "updatedAt": "2026-12-10",
   "files": {
     "windows": {
       "url": "https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.1.0/MRQ-Cifras-Setup-0.1.0.exe",
       "label": "Instalador Windows (arquivo único)",
-      "size": 130393878,
+      "size": 107765870,
+      "local": true
+    },
+    "mac": {
+      "url": "https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.1.0/MRQ-Cifras-0.1.0.dmg",
+      "label": "MRQ Cifras para macOS (Intel)",
+      "size": 138361445,
+      "mirror": "https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.1.0/MRQ-Cifras-0.1.0-arm64.dmg",
+      "local": true
+    },
+    "iphone": {
+      "url": "https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.1.0/MRQ-Cifras-0.1.0-unsigned.ipa",
+      "label": "MRQ Cifras para iPhone (sem assinatura)",
+      "size": 3792144,
       "local": true
     },
     "android": {
-      "url": "https://drive.google.com/file/d/1E0BFf-twOEGbkrw6rtLKJJYxZtYEeyuH/view",
-      "label": "MRQ-Cifras.apk",
-      "size": 46324164,
+      "url": "https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.1.0/MRQ-Cifras-0.1.0.apk",
+      "label": "MRQ-Cifras-0.1.0.apk",
+      "size": 15478264,
       "local": true
     }
   }

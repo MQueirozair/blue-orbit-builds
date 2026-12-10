@@ -50,3 +50,25 @@ node scripts/make-download-manifest.mjs
 O script copia os instaladores encontrados para `public/downloads/` e escreve `public/downloads/manifest.json` com nome, tamanho e data. A rota `/download` lê esse manifesto: quando há arquivo, mostra o botão **Baixar**; quando não há, mostra as instruções de build. Para publicar no site, faça o deploy com os arquivos de `dist/`.
 
 Os dados do usuário continuam no dispositivo; o instalador não-envia cifras para servidores.
+
+## Builds automáticos (GitHub Actions)
+
+O workflow `.github/workflows/release.yml` gera todos os artefatos a cada push na `main`:
+
+| Job | O que gera | Observação |
+| --- | --- | --- |
+| `web` | `web-dist` (`dist/` completo) | usado para o deploy manual no Cloudflare Pages |
+| `desktop (windows)` | `MRQ-Cifras-Setup-<versão>.exe` | `electron-builder --publish never` |
+| `desktop (macos)` | `.dmg` para arm64 e x64 | roda em `macos-latest` |
+| `android` | `app-debug.apk` | instala o SDK com `sdkmanager`, troca JDK para 21 e roda `chmod +x android/gradlew` antes do Gradle |
+| `ios` | `MRQ-Cifras-unsigned.ipa` (sem assinatura) | usa `-project ios/App/App.xcodeproj` (o projeto usa SPM, não há `.xcworkspace`) |
+
+Os binários publicados ficam no Release `v0.1.0`:
+
+- Windows: `https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.1.0/MRQ-Cifras-Setup-0.1.0.exe`
+- macOS (Apple Silicon): `https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.1.0/MRQ-Cifras-0.1.0-arm64.dmg`
+- macOS (Intel): `https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.1.0/MRQ-Cifras-0.1.0.dmg`
+- iPhone / iPad (sem assinatura): `https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.1.0/MRQ-Cifras-0.1.0-unsigned.ipa`
+- Android: `https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.1.0/MRQ-Cifras-0.1.0.apk`
+
+O `.ipa` sem assinatura não instala sozinho: precisa ser assinado com o Apple ID do usuário (Sideloadly, AltStore ou Xcode) antes de abrir no iPhone.
