@@ -20,6 +20,7 @@ npx wrangler pages deploy dist --project-name mrq-cifras
 - Nunca coloque a `service_role` no bundle, no host ou no chat: ela ignora RLS e só é usada por scripts locais de seed.
 - Para o login Google, ative o provedor Google no Supabase com o Client ID e o Secret do Google Cloud, e adicione `https://<ref>.supabase.co/auth/v1/callback` às redirect URIs do Google Cloud.
 - No Supabase, cadastre as Redirect URLs do app: `https://mrq-cifras.pages.dev/**` e `http://localhost:5173/**`.
+- No Google Cloud (cliente OAuth usado pelo `VITE_GOOGLE_CLIENT_ID`), cadastre as **origens JavaScript autorizadas**: `https://mrq-cifras.pages.dev` e `http://localhost:5173`. Sem isso, o login direto mostra "Erro 400: origin_mismatch". Prévias pelo IP da rede local (ex.: `http://192.168.x.x:5174`) não funcionam para o login Google — o app mostra um aviso e sugere o site oficial ou "Entrar neste dispositivo".
 - `VITE_GOOGLE_CLIENT_ID` continua opcional para o login de identidade local (nome, e-mail e foto).
 - `.env.example` lista as variáveis sem valores. O `.env` local é ignorado pelo Git e não entra em `dist/`.
 

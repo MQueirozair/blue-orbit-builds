@@ -18,3 +18,4 @@ public/downloads/*.apk
 public/downloads/*.exe
 public/downloads/*.dmg
 public/downloads/*.zip
+.superpowers/

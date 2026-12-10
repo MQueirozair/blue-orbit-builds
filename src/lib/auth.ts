@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { isNativeApp, NATIVE_LOGIN_HINT } from './platform'
+import { isNativeApp, NATIVE_LOGIN_HINT, SITE_URL } from './platform'
 import type { UserProfile } from './types'
 
 /** Dono do projeto: acesso total, exibido como “Admin Plus”. */
@@ -341,6 +341,26 @@ export function isGoogleLoginConfigured(): boolean {
   return env('VITE_GOOGLE_CLIENT_ID').trim().length > 0
 }
 
+/**
+ * O Google Identity Services só aceita o login nas origens JavaScript
+ * registradas no Google Cloud; fora delas, o Google mostra
+ * "Erro 400: origin_mismatch". Antes de abrir o popup, confirmamos
+ * se a origem atual é uma das registradas (localhost, site oficial
+ * ou a origem configurada em VITE_GOOGLE_REDIRECT_URI).
+ */
+export function isGoogleLoginOriginAllowed(origin: string): boolean {
+  try {
+    const url = new URL(origin)
+    const host = url.hostname
+    if (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === 'mrq-cifras.pages.dev') return true
+    const configured = env('VITE_GOOGLE_REDIRECT_URI').trim()
+    if (configured) return new URL(configured).origin === url.origin
+    return false
+  } catch {
+    return false
+  }
+}
+
 function redirectUri(): string {
   const origin = window.location.origin
   const configured = env('VITE_GOOGLE_REDIRECT_URI').trim()
@@ -450,6 +470,9 @@ export async function applyGoogleToken(accessToken: string, remember: boolean, e
 
 export async function signInWithGoogle(remember: boolean): Promise<void> {
   if (isNativeApp()) throw new Error(NATIVE_LOGIN_HINT)
+  if (!isGoogleLoginOriginAllowed(window.location.origin)) {
+    throw new Error(`O Google não permite o login neste endereço (${window.location.origin}): a origem não está registrada no Google Cloud (erro origin_mismatch). Abra ${SITE_URL} para entrar com o Google, ou use "Entrar neste dispositivo".`)
+  }
   const clientId = env('VITE_GOOGLE_CLIENT_ID').trim()
   if (!clientId) throw new Error('Login do Google não configurado. Defina VITE_GOOGLE_CLIENT_ID em .env.local.')
   await loadGoogleIdentity()

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import {
   AuthSession, DEFAULT_GRANTS, OWNER, PERMISSIONS, ROLES, applyGoogleToken, can, clearSession, getSession,
-  googleProfileFields, isAdminPlus, normalizeRole, readGrants, resetGrants, roleLabel, saveGrants,
+  googleProfileFields, isAdminPlus, isGoogleLoginOriginAllowed, normalizeRole, readGrants, resetGrants, roleLabel, saveGrants,
   saveSession, sessionProfileUpdates, setRoleGrants, signInLocal,
 } from '../src/lib/auth'
 
@@ -164,5 +164,19 @@ describe('identidade aplicada ao perfil', () => {
     expect(getSession()?.provider).toBe('google')
     expect(getSession()?.picture).toBe('data:image/png;base64,GGGG')
     expect(localStorage.getItem('mrqcifras.auth.session')).toContain('mrqstudio@gmail.com')
+  })
+})
+
+describe('origem do login com Google', () => {
+  test('permite localhost e o site oficial', () => {
+    expect(isGoogleLoginOriginAllowed('http://localhost:5173')).toBe(true)
+    expect(isGoogleLoginOriginAllowed('http://127.0.0.1:5173')).toBe(true)
+    expect(isGoogleLoginOriginAllowed('https://mrq-cifras.pages.dev')).toBe(true)
+  })
+
+  test('bloqueia IP da rede local usado na prévia (origin_mismatch do Google)', () => {
+    expect(isGoogleLoginOriginAllowed('http://192.168.200.222:5174')).toBe(false)
+    expect(isGoogleLoginOriginAllowed('http://192.168.200.222')).toBe(false)
+    expect(isGoogleLoginOriginAllowed('não é url')).toBe(false)
   })
 })
