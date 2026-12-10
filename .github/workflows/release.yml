@@ -59,8 +59,10 @@ jobs:
           java-version: '21'
       - name: Install Android SDK packages
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          SDKMANAGER="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools" -name sdkmanager -type f | head -n1)"
+          echo "sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
       - name: Provide CI database placeholder
         run: node -e "const fs=require('fs');fs.mkdirSync('imports',{recursive:true});fs.writeFileSync('imports/mrq-cifras-local-db.json',JSON.stringify({songs:[{id:'ci-placeholder',title:'CI placeholder',content:''}],repertoires:[],groups:[],notes:[],comments:[]}))"
       - run: npm ci
