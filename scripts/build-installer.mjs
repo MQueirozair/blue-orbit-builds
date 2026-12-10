@@ -21,7 +21,7 @@ function build() {
 
 if (target === 'win') {
   build()
-  run('npx', ['electron-builder', '--win'])
+  run('npx', ['electron-builder', '--win', '--publish', 'never'])
   note('Instalador em release/MRQ-Cifras-Setup-0.1.0.exe')
 } else if (target === 'mac') {
   if (process.platform !== 'darwin') {
@@ -29,7 +29,7 @@ if (target === 'win') {
     process.exit(2)
   }
   build()
-  run('npx', ['electron-builder', '--mac'])
+  run('npx', ['electron-builder', '--mac', '--publish', 'never'])
   note('Imagem em release/MRQ Cifras.dmg')
 } else if (target === 'android') {
   build()
