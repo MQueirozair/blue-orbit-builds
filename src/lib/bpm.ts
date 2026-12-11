@@ -1,4 +1,4 @@
-// Detecção de BPM por áudio, sem serviço externo: envoltório de energia + autocorrelação de ataques.
+// Detecção de BPM: (1) arquivo de áudio local, (2) APIs grátis pela internet e (3) tap tempo.
 type AudioContextCtor = new () => AudioContext
 
 function context(): AudioContext {
@@ -55,5 +55,202 @@ export async function detectBpmFromFile(file: File): Promise<number> {
     return Math.max(20, Math.min(400, bpm))
   } finally {
     await ctx.close().catch(() => undefined)
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * BPM pela internet (grátis, sem chave)                               *
+ *                                                                     *
+ * Deezer: único serviço público que devolve BPM real por título e     *
+ * artista sem cadastro. A API bloqueia CORS, então usamos JSONP.      *
+ * GetSongBPM é opcional: só entra se VITE_GETSONGBPM_KEY existir.     *
+ * ------------------------------------------------------------------ */
+
+const DEEZER_API = 'https://api.deezer.com'
+
+export type BpmSource = 'deezer' | 'getsongbpm'
+
+export type BpmMatch = {
+  bpm: number
+  source: BpmSource
+  trackTitle?: string
+  trackArtist?: string
+}
+
+export type BpmRequest = (url: string) => Promise<unknown>
+
+/** Arredonda e dobra/divide o tempo para a faixa usual de 60–200 BPM. */
+export function normalizeBpm(value: unknown): number | null {
+  const n = typeof value === 'string' ? Number(value.replace(',', '.')) : Number(value)
+  if (!Number.isFinite(n) || n < 20 || n > 400) return null
+  let bpm = n
+  while (bpm < 60) bpm *= 2
+  while (bpm > 200) bpm /= 2
+  return Math.round(bpm)
+}
+
+export function buildDeezerSearchUrl(title: string, artist?: string): string {
+  const parts = [`track:"${title.trim()}"`]
+  if (artist?.trim()) parts.push(`artist:"${artist.trim()}"`)
+  return `${DEEZER_API}/search?q=${encodeURIComponent(parts.join(' '))}&limit=5&output=jsonp&callback=__CALLBACK__`
+}
+
+export function buildDeezerTrackUrl(id: number): string {
+  return `${DEEZER_API}/track/${id}?output=jsonp&callback=__CALLBACK__`
+}
+
+export function parseDeezerSearch(payload: unknown): { id: number; title: string; artist: string } | null {
+  const data = (payload as { data?: unknown } | null)?.data
+  if (!Array.isArray(data) || data.length === 0) return null
+  const first = data[0] as { id?: unknown; title?: unknown; artist?: { name?: unknown } }
+  if (typeof first?.id !== 'number') return null
+  return {
+    id: first.id,
+    title: String(first.title ?? ''),
+    artist: String(first.artist?.name ?? ''),
+  }
+}
+
+export function parseDeezerBpm(payload: unknown): number | null {
+  return normalizeBpm((payload as { bpm?: unknown } | null)?.bpm)
+}
+
+export function buildGetSongBpmUrl(title: string, artist: string | undefined, key: string): string | null {
+  const apiKey = key.trim()
+  if (!apiKey) return null
+  const lookup = artist?.trim() ? `song:${title.trim()} artist:${artist.trim()}` : `song:${title.trim()}`
+  return `https://api.getsongbpm.com/search/?api_key=${encodeURIComponent(apiKey)}&type=both&lookup=${encodeURIComponent(lookup)}`
+}
+
+export function parseGetSongBpm(payload: unknown): number | null {
+  const search = (payload as { search?: unknown } | null)?.search
+  if (!Array.isArray(search) || search.length === 0) return null
+  return normalizeBpm((search[0] as { tempo?: unknown })?.tempo)
+}
+
+function envGetSongBpmKey(): string {
+  return ((import.meta.env?.VITE_GETSONGBPM_KEY as string | undefined) ?? '').trim()
+}
+
+let callbackSeq = 0
+
+/** JSONP: a API do Deezer não libera CORS, mas aceita `callback=`. */
+function jsonpRequest(url: string, timeoutMs = 8000): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    if (typeof document === 'undefined' || typeof window === 'undefined') {
+      reject(new Error('Consulta de BPM indisponível neste ambiente.'))
+      return
+    }
+    const name = `__mrqBpm${Date.now()}${callbackSeq++}`
+    const script = document.createElement('script')
+    let timer = 0
+    const cleanup = () => {
+      window.clearTimeout(timer)
+      delete (window as unknown as Record<string, unknown>)[name]
+      script.remove()
+    }
+    timer = window.setTimeout(() => {
+      cleanup()
+      reject(new Error('Tempo esgotado ao consultar o BPM.'))
+    }, timeoutMs)
+    ;(window as unknown as Record<string, unknown>)[name] = (data: unknown) => {
+      cleanup()
+      resolve(data)
+    }
+    script.onerror = () => {
+      cleanup()
+      reject(new Error('Falha ao consultar o BPM.'))
+    }
+    script.src = url.replace('__CALLBACK__', name)
+    document.head.appendChild(script)
+  })
+}
+
+/**
+ * Procura o BPM de uma música pelo título/artista.
+ * Devolve `null` quando as fontes responderam mas não conhecem o tempo.
+ * Lança erro quando nenhuma consulta chegou a completar (ex.: sem internet).
+ */
+export async function detectBpmOnline(
+  query: { title: string; artist?: string },
+  options: { request?: BpmRequest; getSongBpmKey?: string; timeoutMs?: number } = {},
+): Promise<BpmMatch | null> {
+  const title = query.title?.trim()
+  if (!title) throw new Error('Informe o título da música para buscar o BPM.')
+  const artist = query.artist?.trim() || ''
+  const request = options.request ?? ((url: string) => jsonpRequest(url, options.timeoutMs))
+  const key = options.getSongBpmKey ?? envGetSongBpmKey()
+  let answered = 0
+  let failed = 0
+
+  try {
+    const found = parseDeezerSearch(await request(buildDeezerSearchUrl(title, artist)))
+    answered += 1
+    if (found) {
+      const bpm = parseDeezerBpm(await request(buildDeezerTrackUrl(found.id)))
+      answered += 1
+      if (bpm) return { bpm, source: 'deezer', trackTitle: found.title, trackArtist: found.artist }
+    }
+  } catch {
+    failed += 1
+  }
+
+  const songBpmUrl = buildGetSongBpmUrl(title, artist, key)
+  if (songBpmUrl) {
+    try {
+      const bpm = parseGetSongBpm(await request(songBpmUrl))
+      answered += 1
+      if (bpm) return { bpm, source: 'getsongbpm', trackTitle: title, trackArtist: artist || undefined }
+    } catch {
+      failed += 1
+    }
+  }
+
+  if (failed > 0 && answered === 0) {
+    throw new Error('Sem internet para consultar o BPM. Use o arquivo de áudio ou o tap tempo.')
+  }
+  return null
+}
+
+/* ------------------------------------------------------------------ *
+ * Tap tempo: descobre o BPM pelo ritmo dos cliques                    *
+ * ------------------------------------------------------------------ */
+
+export type TapState = { bpm: number | null; taps: number; confident: boolean }
+
+export class TapTempo {
+  private times: number[] = []
+
+  private static readonly MAX_TAPS = 9
+  private static readonly RESET_AFTER_MS = 3000
+  private static readonly MIN_GAP_MS = 150
+  private static readonly MAX_GAP_MS = 2000
+
+  /** Registra um clique; `now` em milissegundos permite testes determinísticos. */
+  tap(now: number = Date.now()): TapState {
+    const last = this.times[this.times.length - 1]
+    if (last !== undefined && now - last > TapTempo.RESET_AFTER_MS) this.times = []
+    if (last !== undefined && now - last < TapTempo.MIN_GAP_MS) return this.state()
+    this.times.push(now)
+    if (this.times.length > TapTempo.MAX_TAPS) this.times.shift()
+    return this.state()
+  }
+
+  reset(): void {
+    this.times = []
+  }
+
+  state(): TapState {
+    const gaps: number[] = []
+    for (let i = 1; i < this.times.length; i += 1) {
+      const gap = this.times[i] - this.times[i - 1]
+      if (gap >= TapTempo.MIN_GAP_MS && gap <= TapTempo.MAX_GAP_MS) gaps.push(gap)
+    }
+    if (gaps.length === 0) return { bpm: null, taps: this.times.length, confident: false }
+    const sorted = [...gaps].sort((a, b) => a - b)
+    const mid = Math.floor(sorted.length / 2)
+    const median = sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid]
+    const bpm = normalizeBpm(60000 / median)
+    return { bpm, taps: this.times.length, confident: bpm !== null && this.times.length >= 3 }
   }
 }

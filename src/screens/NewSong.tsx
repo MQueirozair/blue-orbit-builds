@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  Activity, CircleAlert, Clock3, ExternalLink, Keyboard, Link2, Play, RefreshCw,
-  Save, Timer, Trash2, Wrench,
+  Activity, CircleAlert, Clock3, ExternalLink, Globe, Hand, Keyboard, Link2, Loader2, Play,
+  RefreshCw, Save, Timer, Trash2, Wrench,
 } from 'lucide-react'
 import { useDb, store } from '../lib/store'
-import { detectBpmFromFile } from '../lib/bpm'
+import { detectBpmFromFile, detectBpmOnline, TapTempo, type TapState } from '../lib/bpm'
 import { CHORD_RE, KEYS, parseSheet } from '../lib/chords'
 import { harmonicField, suggestKey } from '../lib/harmony'
 import type { Song, SongStatus } from '../lib/types'
@@ -44,6 +44,10 @@ export default function NewSong() {
   const [videoLoaded, setVideoLoaded] = useState(!!youtubeId(existing?.youtubeUrl || ''))
   const [playerKey, setPlayerKey] = useState(0)
   const audioRef = useRef<HTMLInputElement>(null)
+  const tapRef = useRef(new TapTempo())
+  const [tapState, setTapState] = useState<TapState>({ bpm: null, taps: 0, confident: false })
+  const [detecting, setDetecting] = useState(false)
+  const [bpmSource, setBpmSource] = useState('')
 
   const duplicate = title.trim() && db.songs.some((s) => s.id !== editId && s.title.trim().toLowerCase() === title.trim().toLowerCase() && s.artist.trim().toLowerCase() === artist.trim().toLowerCase())
   const sameTitleOtherArtist = title.trim() && db.songs.some((s) => s.id !== editId && s.title.trim().toLowerCase() === title.trim().toLowerCase() && s.artist.trim().toLowerCase() !== artist.trim().toLowerCase())
@@ -97,6 +101,44 @@ export default function NewSong() {
     } catch { toast('error', 'Áudio indisponível neste navegador.') }
   }
 
+  function applyBpm(value: number, source: string) {
+    setBpm(String(value))
+    setBpmSource(source)
+  }
+
+  async function detectarBpm() {
+    const cleanTitle = title.trim()
+    if (!cleanTitle) { toast('error', 'Preencha o título para buscar o BPM automaticamente.'); return }
+    setDetecting(true)
+    try {
+      const match = await detectBpmOnline({ title: cleanTitle, artist: artist.trim() })
+      if (match) {
+        const provider = match.source === 'deezer' ? 'Deezer' : 'GetSongBPM'
+        applyBpm(match.bpm, `${provider}${match.trackTitle ? ` · ${match.trackTitle}${match.trackArtist ? ` — ${match.trackArtist}` : ''}` : ''}`)
+        toast('success', `BPM ${match.bpm} encontrado no ${provider}.`)
+      } else {
+        toast('info', 'As APIs grátis não conhecem o tempo desta música. Toque o ritmo em “Tap” ou escolha um arquivo de áudio.')
+        audioRef.current?.click()
+      }
+    } catch (err) {
+      toast('error', (err as Error).message)
+    } finally {
+      setDetecting(false)
+    }
+  }
+
+  function tapTempo() {
+    const state = tapRef.current.tap()
+    setTapState(state)
+    if (state.confident && state.bpm) applyBpm(state.bpm, 'Tap tempo')
+    else if (state.taps === 1) toast('info', 'Toque junto com a música — 3 cliques já calculam o BPM.')
+  }
+
+  function resetTap() {
+    tapRef.current.reset()
+    setTapState({ bpm: null, taps: 0, confident: false })
+  }
+
   return <div>
     <PageTitle title={editId ? 'Editar música' : 'Nova música'} subtitle="Preencha os dados e cole sua cifra com os acordes acima da letra."
       actions={<>
@@ -135,21 +177,34 @@ export default function NewSong() {
         <div>
           <div className="flex items-end gap-2">
             <div className="flex-1"><Field label="BPM" type="number" min={20} max={400} value={bpm} onChange={(e) => setBpm(e.target.value)} placeholder="Ex.: 96" /></div>
-            <Button size="sm" variant="ghost" title="Usar 96 BPM como exemplo" aria-label="Exemplo de BPM" onClick={() => setBpm('96')}>Ex: 1</Button>
+            <Button size="sm" variant={tapState.taps > 0 ? 'primary' : 'secondary'} title="Tap tempo: clique no ritmo da música para descobrir o BPM" aria-label="Tap tempo" onClick={tapTempo}><Hand size={14} /> Tap</Button>
             <Button size="sm" variant="ghost" title="Alternar compasso" aria-label="Alternar compasso" onClick={() => setTimeSignature(timeSignature === '4/4' ? '3/4' : '4/4')}><Clock3 size={14} /></Button>
             <Button size="sm" variant="ghost" title="Ouvir 4 batidas no BPM" aria-label="Metrônomo" onClick={metronome}><Timer size={14} /></Button>
           </div>
+          {tapState.taps > 0 && <p className="mt-1 flex items-center gap-2 text-[11px] text-muted">
+            <span>Tap: {tapState.taps} clique(s){tapState.bpm ? ` · ${tapState.bpm} BPM` : ' · continue tocando'}</span>
+            <button type="button" className="font-semibold text-accent hover:underline" onClick={resetTap}>limpar</button>
+          </p>}
           <div className="mt-2 grid grid-cols-2 gap-2">
             <Select label="Compasso" value={timeSignature} onChange={(e) => setTimeSignature(e.target.value)}>
               {['2/2', '2/4', '3/4', '4/4', '6/8', '12/8'].map((t) => <option key={t}>{t}</option>)}
             </Select>
-            <div className="flex items-end"><Button variant="secondary" className="w-full" onClick={() => audioRef.current?.click()}><Activity size={14} /> Detectar BPM</Button></div>
+            <div className="flex items-end gap-2">
+              <Button variant="secondary" className="flex-1" disabled={detecting} onClick={detectarBpm}>
+                {detecting ? <Loader2 size={14} className="animate-spin" /> : <Globe size={14} />}
+                {detecting ? 'Buscando…' : 'Detectar BPM'}
+              </Button>
+              <Button size="sm" variant="ghost" title="Detectar BPM por um arquivo de áudio (fica no dispositivo)" aria-label="Detectar BPM pelo áudio" onClick={() => audioRef.current?.click()}><Activity size={14} /></Button>
+            </div>
           </div>
+          <p className="mt-1 text-[11px] text-muted">
+            {bpmSource ? `BPM de ${bpmSource}` : 'Detecta pela internet (título + artista). Se não achar, use o Tap ou um arquivo de áudio.'}
+          </p>
           <input ref={audioRef} type="file" accept="audio/*" className="hidden" aria-label="Áudio para detectar BPM"
             onChange={async (e) => {
               const file = e.target.files?.[0]
               if (!file) return
-              try { setBpm(String(await detectBpmFromFile(file))); toast('success', 'BPM detectado no áudio.') }
+              try { applyBpm(await detectBpmFromFile(file), 'arquivo de áudio'); toast('success', 'BPM detectado no áudio.') }
               catch (err) { toast('error', `Não foi possível detectar: ${(err as Error).message}`) }
               e.target.value = ''
             }} />
