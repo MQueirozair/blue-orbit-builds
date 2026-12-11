@@ -2,11 +2,18 @@ import { afterEach, describe, expect, test } from 'vitest'
 import {
   applyCompletion,
   attachTabAutocomplete,
+  autocompleteFieldKind,
   currentWordAt,
   isAutocompleteField,
+  phraseSuggestion,
+  phrasesFromText,
+  recallPhrases,
+  rememberPhrase,
   rememberWord,
   recallWords,
   suggestionForWord,
+  suggestionFromSources,
+  wordsFromText,
 } from '../src/lib/autocomplete'
 
 const DICTIONARY = ['louvor', 'música', 'refrão', 'versos', 'igreja', 'ensaio', 'coração']
@@ -50,6 +57,53 @@ describe('sugestão para a palavra digitada', () => {
 
   test('prefere a completação mais curta', () => {
     expect(suggestionForWord('ver', ['versos', 'verso', 'verdade'])).toBe('verso')
+  })
+
+  test('encontra sem acento: "mus" completa para "música"', () => {
+    expect(suggestionForWord('mus', ['música'])).toBe('música')
+    expect(suggestionForWord('refr', ['refrão'])).toBe('refrão')
+  })
+})
+
+describe('fontes de sugestão por contexto', () => {
+  test('palavra aprendida/do campo vence a genérica mais curta', () => {
+    expect(suggestionFromSources('canta', [
+      { words: ['cantarei'], order: 'first' },
+      { words: ['canto', 'cantar'], order: 'shortest' },
+    ])).toBe('cantarei')
+  })
+
+  test('só usa a fonte genérica quando as outras não têm candidato', () => {
+    expect(suggestionFromSources('lou', [
+      { words: ['xyz'], order: 'first' },
+      { words: ['louvor'], order: 'shortest' },
+    ])).toBe('louvor')
+    expect(suggestionFromSources('lou', [
+      { words: ['xyz'], order: 'first' },
+    ])).toBeNull()
+  })
+
+  test('extrai as palavras do texto por frequência (a mais repetida primeiro)', () => {
+    expect(wordsFromText('Canta canta amor canta\noutra vez, canta!')).toEqual(['canta', 'amor', 'outra', 'vez'])
+    expect(wordsFromText('[Refrão] Aleluia, aleluia (90 bpm)')).toEqual(['aleluia', 'Refrão', 'bpm'])
+  })
+
+  test('identifica o tipo do campo pelo rótulo', () => {
+    const artist = document.createElement('input')
+    artist.setAttribute('aria-label', 'Artista')
+    expect(autocompleteFieldKind(artist)).toBe('artist')
+
+    const title = document.createElement('input')
+    title.setAttribute('placeholder', 'Nome da música')
+    expect(autocompleteFieldKind(title)).toBe('title')
+
+    const genre = document.createElement('input')
+    genre.setAttribute('aria-label', 'Gênero')
+    expect(autocompleteFieldKind(genre)).toBe('genre')
+
+    const lyric = document.createElement('textarea')
+    lyric.setAttribute('aria-label', 'Cifra')
+    expect(autocompleteFieldKind(lyric)).toBe('lyric')
   })
 })
 
@@ -112,6 +166,7 @@ describe('integração: sugestão fantasma e Tab completa', () => {
     while (detachFns.length) detachFns.pop()?.()
     document.body.innerHTML = ''
     document.getElementById('mrq-autocomplete-ghost')?.remove()
+    localStorage.removeItem('mrq-cifras.autocomplete.phrases')
   })
 
   function field(tag: 'input' | 'textarea', value: string) {
@@ -140,15 +195,17 @@ describe('integração: sugestão fantasma e Tab completa', () => {
     expect(el.selectionStart).toBe(6)
   })
 
-  test('Tab sem sugestão segue o fluxo normal (não é interceptado)', () => {
+  test('Tab na letra sem sugestão fica na linha e insere indentação (não sai do campo)', () => {
     const detach = attachTabAutocomplete(document)
     detachFns.push(detach)
     const el = field('textarea', 'xyzqw')
     el.dispatchEvent(new Event('input', { bubbles: true }))
     const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
     el.dispatchEvent(tab)
-    expect(tab.defaultPrevented).toBe(false)
-    expect(el.value).toBe('xyzqw')
+    expect(tab.defaultPrevented).toBe(true)
+    expect(el.value).toBe('xyzqw\t')
+    expect(el.selectionStart).toBe(6)
+    expect(document.activeElement).toBe(el)
   })
 
   test('Escape dispensa a sugestão até digitar de novo', () => {
@@ -161,5 +218,195 @@ describe('integração: sugestão fantasma e Tab completa', () => {
     el.dispatchEvent(tab)
     expect(tab.defaultPrevented).toBe(false)
     expect(el.value).toBe('lou')
+  })
+
+  test('campo Artista sugere os nomes da biblioteca, não palavra genérica', () => {
+    localStorage.removeItem('mrq-cifras.autocomplete.words')
+    const detach = attachTabAutocomplete(document, {
+      corpus: () => ({ titles: ['Grandes Coisas'], artists: ['Aline Barros', 'Fernanda Brum'], genres: ['Louvor'] }),
+    })
+    detachFns.push(detach)
+    const el = field('input', 'Al')
+    el.setAttribute('aria-label', 'Artista')
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    const ghost = document.getElementById('mrq-autocomplete-ghost')
+    expect(ghost?.textContent).toContain('Aline')
+    expect(ghost?.textContent).not.toContain('aleluia')
+
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    el.dispatchEvent(tab)
+    // A frase conhecida é completada inteira, não só a primeira palavra.
+    expect(el.value).toBe('Aline Barros')
+  })
+
+  test('palavra que o usuário já digitou vence a genérica mais curta', () => {
+    localStorage.removeItem('mrq-cifras.autocomplete.words')
+    rememberWord('cantarei')
+    const detach = attachTabAutocomplete(document)
+    detachFns.push(detach)
+    const el = field('input', 'canta')
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    const ghost = document.getElementById('mrq-autocomplete-ghost')
+    expect(ghost?.textContent).toContain('cantarei')
+  })
+
+  test('texto já digitado no editor vira sugestão na mesma cifra', () => {
+    localStorage.removeItem('mrq-cifras.autocomplete.words')
+    const detach = attachTabAutocomplete(document)
+    detachFns.push(detach)
+    const el = field('textarea', 'Maravilhoso é o Senhor\nMaravilhoso é grande\nMar')
+    el.setAttribute('aria-label', 'Cifra')
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    const ghost = document.getElementById('mrq-autocomplete-ghost')
+    expect(ghost?.textContent).toContain('Maravilhoso')
+  })
+
+  test('linha de acordes sugere acorde, nunca palavra genérica', () => {
+    localStorage.removeItem('mrq-cifras.autocomplete.words')
+    const detach = attachTabAutocomplete(document)
+    detachFns.push(detach)
+    const el = field('textarea', '[Verso 1]\n  Am')
+    el.setAttribute('aria-label', 'Cifra')
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    const ghost = document.getElementById('mrq-autocomplete-ghost')
+    expect(ghost?.textContent).toContain('Am')
+    expect(ghost?.textContent).not.toContain('mor')
+  })
+
+  test('prefixo curto (2 letras) não busca no dicionário genérico', () => {
+    localStorage.removeItem('mrq-cifras.autocomplete.words')
+    const detach = attachTabAutocomplete(document)
+    detachFns.push(detach)
+    const el = field('input', 'ca')
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    const ghost = document.getElementById('mrq-autocomplete-ghost')
+    expect(ghost?.textContent ?? '').toBe('')
+  })
+
+  test('sair do campo aprende as palavras digitadas', () => {
+    localStorage.removeItem('mrq-cifras.autocomplete.words')
+    const detach = attachTabAutocomplete(document)
+    detachFns.push(detach)
+    const el = field('input', 'Aline Barros')
+    el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+    expect(recallWords()).toContain('aline')
+    expect(recallWords()).toContain('barros')
+  })
+
+  test('sugestão fantasma fica inline, à frente do cursor, com a tecla Tab', () => {
+    localStorage.removeItem('mrq-cifras.autocomplete.words')
+    localStorage.removeItem('mrq-cifras.autocomplete.phrases')
+    const detach = attachTabAutocomplete(document)
+    detachFns.push(detach)
+    const el = field('input', 'lou')
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    const ghost = document.getElementById('mrq-autocomplete-ghost')
+    // O fantasma mostra o texto digitado + o resto em cinza, na mesma linha.
+    expect(ghost?.textContent).toContain('louvor')
+    expect(ghost?.style.display).not.toBe('none')
+    const hint = ghost?.querySelector('[data-mrq-tab-hint]')
+    expect(hint?.textContent).toBe('Tab')
+
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    el.dispatchEvent(tab)
+    expect(el.value).toBe('louvor')
+  })
+
+  test('frase já digitada na letra completa o resto da linha com Tab', () => {
+    localStorage.removeItem('mrq-cifras.autocomplete.words')
+    localStorage.removeItem('mrq-cifras.autocomplete.phrases')
+    const detach = attachTabAutocomplete(document)
+    detachFns.push(detach)
+    const el = field('textarea', 'Carregue uma lista de canções\ncarregue')
+    el.setAttribute('aria-label', 'Cifra')
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    const ghost = document.getElementById('mrq-autocomplete-ghost')
+    expect(ghost?.textContent).toContain('uma lista de canções')
+
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    el.dispatchEvent(tab)
+    // O que já estava digitado ("carregue") fica como está; o Tab só acrescenta o resto.
+    expect(el.value).toBe('Carregue uma lista de canções\ncarregue uma lista de canções')
+  })
+
+  test('frase digitada antes é aprendida e sugerida depois, inteira', () => {
+    localStorage.removeItem('mrq-cifras.autocomplete.words')
+    localStorage.removeItem('mrq-cifras.autocomplete.phrases')
+    const detach = attachTabAutocomplete(document)
+    detachFns.push(detach)
+    const first = field('input', 'carregue uma lista de todas as canções')
+    first.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+    expect(recallPhrases()).toContain('carregue uma lista de todas as canções')
+
+    const el = field('input', 'carreg')
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    const ghost = document.getElementById('mrq-autocomplete-ghost')
+    expect(ghost?.textContent).toContain('ue uma lista de todas as canções')
+
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    el.dispatchEvent(tab)
+    expect(el.value).toBe('carregue uma lista de todas as canções')
+  })
+
+  test('título da biblioteca completa o resto do título com Tab', () => {
+    localStorage.removeItem('mrq-cifras.autocomplete.words')
+    localStorage.removeItem('mrq-cifras.autocomplete.phrases')
+    const detach = attachTabAutocomplete(document, {
+      corpus: () => ({ titles: ['Caminho de Luz'], artists: [], genres: [] }),
+    })
+    detachFns.push(detach)
+    const el = field('input', 'Caminho de')
+    el.setAttribute('aria-label', 'Título')
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    const ghost = document.getElementById('mrq-autocomplete-ghost')
+    expect(ghost?.textContent).toContain('Luz')
+
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    el.dispatchEvent(tab)
+    expect(el.value).toBe('Caminho de Luz')
+  })
+})
+
+describe('continuação de frase conhecida', () => {
+  const FRASES = ['carregue uma lista de todas as canções', 'Caminho de Luz', 'música e louvor']
+
+  test('completa o resto da frase a partir do pedaço digitado', () => {
+    expect(phraseSuggestion('carregue', FRASES)).toBe(' uma lista de todas as canções')
+    expect(phraseSuggestion('carreg', FRASES)).toBe('ue uma lista de todas as canções')
+    expect(phraseSuggestion('Caminho de', FRASES)).toBe(' Luz')
+    expect(phraseSuggestion('Caminho de ', FRASES)).toBe('Luz')
+  })
+
+  test('ignora acentos e caixa ao casar a frase', () => {
+    expect(phraseSuggestion('musica e', FRASES)).toBe(' louvor')
+    expect(phraseSuggestion('caminho d', FRASES)).toBe('e Luz')
+    expect(phraseSuggestion('lou', ['Louvor e adoração'])).toBe('vor e adoração')
+  })
+
+  test('prefere o casamento de mais palavras, não a primeira frase qualquer', () => {
+    expect(phraseSuggestion('de luz', ['luz brilha forte', 'de luz eterna'])).toBe(' eterna')
+  })
+
+  test('sem frase conhecida, ou já completa, devolve null', () => {
+    expect(phraseSuggestion('xyzqw', FRASES)).toBeNull()
+    expect(phraseSuggestion('', FRASES)).toBeNull()
+    expect(phraseSuggestion('Caminho de Luz', FRASES)).toBeNull()
+    expect(phraseSuggestion('c', FRASES)).toBeNull()
+  })
+
+  test('extrai frases de um texto por linha e por sentença', () => {
+    expect(phrasesFromText('Carregue uma lista de canções.\nOutra frase aqui agora\ncurta')).toEqual([
+      'Carregue uma lista de canções.',
+      'Outra frase aqui agora',
+    ])
+  })
+
+  test('lembra frases digitadas sem repetir', () => {
+    localStorage.removeItem('mrq-cifras.autocomplete.phrases')
+    rememberPhrase('carregue uma lista de canções')
+    rememberPhrase('Carregue uma lista de canções')
+    rememberPhrase('só duas')
+    // Sem repetir: a forma digitada por último é a que fica.
+    expect(recallPhrases()).toEqual(['Carregue uma lista de canções'])
   })
 })

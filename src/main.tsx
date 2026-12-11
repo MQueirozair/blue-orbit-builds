@@ -11,6 +11,7 @@ import { restoreIdentity } from './lib/bootstrap'
 import { handleCloudAuthCallback, scheduleCloudSync, startCloudAutoSync } from './lib/cloud'
 import { loadSettings } from './lib/settings'
 import { attachTabAutocomplete } from './lib/autocomplete'
+import { CHORD_TOKEN_RE } from './lib/chords'
 import './styles.css'
 
 // Browser routes on web (matches the original URLs); hash routes inside Electron file://.
@@ -27,7 +28,50 @@ function render() {
 }
 
 // Autocompletar com Tab em todo o app: sugestão da palavra enquanto digita.
-attachTabAutocomplete(document)
+// As palavras vêm da própria biblioteca (títulos, artistas e gêneros já
+// salvos), das palavras que o usuário digitou antes e, por último, de um
+// dicionário genérico — nunca o contrário.
+let autocompletePhrasesCache: { sig: string; phrases: string[] } | null = null
+
+function libraryPhrases(): string[] {
+  const songs = store.get().songs
+  const sig = songs.reduce((acc, s) => acc + s.title.length + s.artist.length + s.genre.length + s.content.length, songs.length)
+  if (autocompletePhrasesCache?.sig === String(sig)) return autocompletePhrasesCache.phrases
+  const phrases: string[] = []
+  const push = (text: string) => {
+    if (phrases.length >= 6000) return
+    const line = text.trim()
+    if (line.split(/\s+/).filter(Boolean).length >= 3) phrases.push(line)
+  }
+  for (const s of songs) {
+    push(s.title)
+    push(s.artist)
+    push(s.genre)
+    for (const rawLine of s.content.split('\n')) {
+      const line = rawLine.trim()
+      if (!line) continue
+      const tokens = line.split(/\s+/).filter(Boolean)
+      const valid = tokens.filter((token) => CHORD_TOKEN_RE.test(token)).length
+      if (tokens.length && valid / tokens.length >= 0.6) continue
+      push(line)
+    }
+    if (phrases.length >= 6000) break
+  }
+  autocompletePhrasesCache = { sig: String(sig), phrases }
+  return phrases
+}
+
+attachTabAutocomplete(document, {
+  corpus: () => {
+    const songs = store.get().songs
+    return {
+      titles: songs.map((s) => s.title),
+      artists: songs.map((s) => s.artist),
+      genres: songs.map((s) => s.genre),
+      phrases: libraryPhrases(),
+    }
+  },
+})
 
 // A fila offline sobe sozinha quando a conexão volta, no intervalo escolhido em Configurações.
 const syncSettings = loadSettings()
