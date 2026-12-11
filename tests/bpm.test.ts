@@ -102,6 +102,38 @@ describe('detectBpmOnline', () => {
     expect(result).toEqual({ bpm: 72, source: 'getsongbpm', trackTitle: 'Oceanos', trackArtist: 'Ana Nóbrega' })
   })
 
+  test('tenta as próximas faixas quando a primeira está sem BPM', async () => {
+    const result = await detectBpmOnline({ title: 'Oceanos', artist: 'Ana Nóbrega' }, {
+      request: async (url) => {
+        if (url.includes('deezer.com/search')) {
+          return { data: [
+            { id: 1, title: 'Oceanos (Ao Vivo)', artist: { name: 'Ana Nóbrega' } },
+            { id: 2, title: 'Oceanos', artist: { name: 'Ana Nóbrega' } },
+          ] }
+        }
+        if (url.includes('/track/1')) return { bpm: 0 }
+        return { bpm: 72.2 }
+      },
+    })
+    expect(result).toMatchObject({ bpm: 72, source: 'deezer', trackTitle: 'Oceanos' })
+  })
+
+  test('prefere a faixa com título e artista exatos em vez de cover', async () => {
+    const result = await detectBpmOnline({ title: 'Billie Jean', artist: 'Michael Jackson' }, {
+      request: async (url) => {
+        if (url.includes('deezer.com/search')) {
+          return { data: [
+            { id: 10, title: 'Billie Jean', artist: { name: 'Tributo Pop' } },
+            { id: 11, title: 'Billie Jean', artist: { name: 'Michael Jackson' } },
+          ] }
+        }
+        if (url.includes('/track/10')) return { bpm: 100 }
+        return { bpm: 117 }
+      },
+    })
+    expect(result).toMatchObject({ bpm: 117, trackArtist: 'Michael Jackson' })
+  })
+
   test('devolve null quando nenhuma fonte conhece o tempo', async () => {
     const result = await detectBpmOnline({ title: 'Música desconhecida' }, {
       request: async (url) => (url.includes('/search') ? { data: [{ id: 1, title: 'X' }] } : { bpm: 0 }),

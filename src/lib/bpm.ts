@@ -100,15 +100,50 @@ export function buildDeezerTrackUrl(id: number): string {
 }
 
 export function parseDeezerSearch(payload: unknown): { id: number; title: string; artist: string } | null {
+  return parseDeezerCandidates(payload)[0] ?? null
+}
+
+/** Lista até 5 resultados da busca (o primeiro nem sempre é a versão certa). */
+export function parseDeezerCandidates(payload: unknown): { id: number; title: string; artist: string }[] {
   const data = (payload as { data?: unknown } | null)?.data
-  if (!Array.isArray(data) || data.length === 0) return null
-  const first = data[0] as { id?: unknown; title?: unknown; artist?: { name?: unknown } }
-  if (typeof first?.id !== 'number') return null
-  return {
-    id: first.id,
-    title: String(first.title ?? ''),
-    artist: String(first.artist?.name ?? ''),
+  if (!Array.isArray(data)) return []
+  return data
+    .filter((item): item is { id: number; title?: unknown; artist?: { name?: unknown } } => typeof (item as { id?: unknown })?.id === 'number')
+    .slice(0, 5)
+    .map((item) => ({
+      id: item.id,
+      title: String(item.title ?? ''),
+      artist: String(item.artist?.name ?? ''),
+    }))
+}
+
+function plain(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** Prioriza a versão com título/artista iguais à música que o usuário digitou. */
+export function scoreDeezerCandidate(
+  candidate: { title: string; artist: string },
+  query: { title: string; artist?: string },
+): number {
+  const title = plain(candidate.title)
+  const artist = plain(candidate.artist)
+  const wantedTitle = plain(query.title)
+  const wantedArtist = plain(query.artist ?? '')
+  let score = 0
+  if (title === wantedTitle) score += 4
+  else if (title.startsWith(wantedTitle)) score += 2
+  else if (title.includes(wantedTitle)) score += 1
+  if (wantedArtist) {
+    if (artist === wantedArtist) score += 4
+    else if (artist.includes(wantedArtist) || wantedArtist.includes(artist)) score += 2
   }
+  return score
 }
 
 export function parseDeezerBpm(payload: unknown): number | null {
@@ -184,12 +219,14 @@ export async function detectBpmOnline(
   let failed = 0
 
   try {
-    const found = parseDeezerSearch(await request(buildDeezerSearchUrl(title, artist)))
+    const candidates = parseDeezerCandidates(await request(buildDeezerSearchUrl(title, artist)))
     answered += 1
-    if (found) {
-      const bpm = parseDeezerBpm(await request(buildDeezerTrackUrl(found.id)))
-      answered += 1
-      if (bpm) return { bpm, source: 'deezer', trackTitle: found.title, trackArtist: found.artist }
+    const ranked = candidates
+      .map((candidate, index) => ({ candidate, index, score: scoreDeezerCandidate(candidate, { title, artist }) }))
+      .sort((a, b) => b.score - a.score || a.index - b.index)
+    for (const { candidate } of ranked) {
+      const bpm = parseDeezerBpm(await request(buildDeezerTrackUrl(candidate.id)))
+      if (bpm) return { bpm, source: 'deezer', trackTitle: candidate.title, trackArtist: candidate.artist }
     }
   } catch {
     failed += 1
