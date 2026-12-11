@@ -15,6 +15,7 @@ import {
   suggestionFromSources,
   wordsFromText,
 } from '../src/lib/autocomplete'
+import { BUILTIN_COMMON_PHRASES, COMMON_PORTUGUESE_WORDS } from '../src/lib/portugueseWords'
 
 const DICTIONARY = ['louvor', 'música', 'refrão', 'versos', 'igreja', 'ensaio', 'coração']
 
@@ -208,6 +209,84 @@ describe('integração: sugestão fantasma e Tab completa', () => {
     expect(document.activeElement).toBe(el)
   })
 
+  test('Tab em campo de título sem sugestão fica no campo (não muda de linha)', () => {
+    localStorage.removeItem('mrq-cifras.autocomplete.words')
+    localStorage.removeItem('mrq-cifras.autocomplete.phrases')
+    const detach = attachTabAutocomplete(document)
+    detachFns.push(detach)
+    const el = field('input', 'xyzqw')
+    el.setAttribute('aria-label', 'Título da música')
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    el.dispatchEvent(tab)
+    expect(tab.defaultPrevented).toBe(true)
+    expect(el.value).toBe('xyzqw')
+    expect(document.activeElement).toBe(el)
+  })
+
+  test('Tab em campo de artista sem sugestão fica no campo (não muda de linha)', () => {
+    localStorage.removeItem('mrq-cifras.autocomplete.words')
+    localStorage.removeItem('mrq-cifras.autocomplete.phrases')
+    const detach = attachTabAutocomplete(document)
+    detachFns.push(detach)
+    const el = field('input', 'xyzqw')
+    el.setAttribute('aria-label', 'Artista')
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    el.dispatchEvent(tab)
+    expect(tab.defaultPrevented).toBe(true)
+    expect(el.value).toBe('xyzqw')
+    expect(document.activeElement).toBe(el)
+  })
+
+  test('Tab em campo genérico sem sugestão continua navegando entre campos', () => {
+    localStorage.removeItem('mrq-cifras.autocomplete.words')
+    localStorage.removeItem('mrq-cifras.autocomplete.phrases')
+    const detach = attachTabAutocomplete(document)
+    detachFns.push(detach)
+    const el = field('input', 'xyzqw')
+    el.setAttribute('placeholder', 'Digite aqui')
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    el.dispatchEvent(tab)
+    expect(tab.defaultPrevented).toBe(false)
+    expect(el.value).toBe('xyzqw')
+  })
+
+  test('Tab em título vazio continua navegando; Shift+Tab preenchido também', () => {
+    localStorage.removeItem('mrq-cifras.autocomplete.words')
+    const detach = attachTabAutocomplete(document)
+    detachFns.push(detach)
+    const empty = field('input', '')
+    empty.setAttribute('aria-label', 'Título da música')
+    const tabEmpty = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    empty.dispatchEvent(tabEmpty)
+    expect(tabEmpty.defaultPrevented).toBe(false)
+
+    const filled = field('input', 'xyzqw')
+    filled.setAttribute('aria-label', 'Título da música')
+    filled.dispatchEvent(new Event('input', { bubbles: true }))
+    const shiftTab = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true })
+    filled.dispatchEvent(shiftTab)
+    expect(shiftTab.defaultPrevented).toBe(false)
+    expect(filled.value).toBe('xyzqw')
+  })
+
+  test('Tab recalcula a sugestão na hora, mesmo sem evento de digitação', () => {
+    localStorage.removeItem('mrq-cifras.autocomplete.words')
+    localStorage.removeItem('mrq-cifras.autocomplete.phrases')
+    const detach = attachTabAutocomplete(document)
+    detachFns.push(detach)
+    const el = field('input', '')
+    // Valor colocado sem evento "input": a sugestão guardada está vazia/velha.
+    el.value = 'lou'
+    el.setSelectionRange(3, 3)
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    el.dispatchEvent(tab)
+    expect(tab.defaultPrevented).toBe(true)
+    expect(el.value).toBe('louvor')
+  })
+
   test('Escape dispensa a sugestão até digitar de novo', () => {
     const detach = attachTabAutocomplete(document)
     detachFns.push(detach)
@@ -365,6 +444,73 @@ describe('integração: sugestão fantasma e Tab completa', () => {
     el.dispatchEvent(tab)
     expect(el.value).toBe('Caminho de Luz')
   })
+
+  test('palavra que só existe na letra da biblioteca é sugerida em campo comum', () => {
+    localStorage.removeItem('mrq-cifras.autocomplete.words')
+    localStorage.removeItem('mrq-cifras.autocomplete.phrases')
+    const detach = attachTabAutocomplete(document, {
+      corpus: () => ({ words: ['Maravilhoso'] }),
+    })
+    detachFns.push(detach)
+    const el = field('input', 'Mara')
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    const ghost = document.getElementById('mrq-autocomplete-ghost')
+    expect(ghost?.textContent).toContain('Maravilhoso')
+
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    el.dispatchEvent(tab)
+    expect(el.value).toBe('Maravilhoso')
+  })
+
+  test('palavra comum que ainda não existe no app aparece como sugestão', () => {
+    localStorage.removeItem('mrq-cifras.autocomplete.words')
+    localStorage.removeItem('mrq-cifras.autocomplete.phrases')
+    const detach = attachTabAutocomplete(document)
+    detachFns.push(detach)
+    const el = field('input', 'janel')
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    const ghost = document.getElementById('mrq-autocomplete-ghost')
+    expect(ghost?.textContent).toContain('janela')
+
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    el.dispatchEvent(tab)
+    expect(el.value).toBe('janela')
+  })
+
+  test('frase comum que ainda não existe no app completa como último recurso', () => {
+    localStorage.removeItem('mrq-cifras.autocomplete.words')
+    localStorage.removeItem('mrq-cifras.autocomplete.phrases')
+    const detach = attachTabAutocomplete(document)
+    detachFns.push(detach)
+    const el = field('textarea', 'levanta as')
+    el.setAttribute('aria-label', 'Cifra')
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    const ghost = document.getElementById('mrq-autocomplete-ghost')
+    expect(ghost?.textContent).toContain('mãos')
+
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    el.dispatchEvent(tab)
+    expect(el.value).toBe('levanta as mãos e canta')
+  })
+
+  test('palavra nova digitada numa tela volta como sugestão em outra tela', () => {
+    localStorage.removeItem('mrq-cifras.autocomplete.words')
+    localStorage.removeItem('mrq-cifras.autocomplete.phrases')
+    const detach = attachTabAutocomplete(document)
+    detachFns.push(detach)
+    const first = field('input', 'borboletazul')
+    first.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+    expect(recallWords()).toContain('borboletazul')
+
+    const el = field('input', 'borboletaz')
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    const ghost = document.getElementById('mrq-autocomplete-ghost')
+    expect(ghost?.textContent).toContain('borboletazul')
+
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    el.dispatchEvent(tab)
+    expect(el.value).toBe('borboletazul')
+  })
 })
 
 describe('continuação de frase conhecida', () => {
@@ -408,5 +554,17 @@ describe('continuação de frase conhecida', () => {
     rememberPhrase('só duas')
     // Sem repetir: a forma digitada por último é a que fica.
     expect(recallPhrases()).toEqual(['Carregue uma lista de canções'])
+  })
+})
+
+describe('palavras e frases novas fora da biblioteca', () => {
+  test('vocabulário comum sugere palavra que ainda não existe no app', () => {
+    expect(suggestionForWord('janel', COMMON_PORTUGUESE_WORDS)).toBe('janela')
+    expect(suggestionForWord('borbolet', COMMON_PORTUGUESE_WORDS)).toBe('borboleta')
+  })
+
+  test('frases comuns de louvor entram como último recurso', () => {
+    expect(BUILTIN_COMMON_PHRASES).toContain('levanta as mãos e canta')
+    expect(phraseSuggestion('levanta as', BUILTIN_COMMON_PHRASES)).toBe(' mãos e canta')
   })
 })

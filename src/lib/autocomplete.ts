@@ -1,14 +1,18 @@
 // Autocompletar com Tab em todo o app: enquanto digita, a sugestão aparece
 // em cinza logo à frente do cursor (fantasma inline, como nos editores de
-// código) e o Tab completa. Sem sugestão, o Tab navega normalmente nos
-// campos simples; na letra (textarea), ele fica na linha e insere indentação.
-// normal de navegação.
+// código) e o Tab completa. O Tab nunca muda de linha enquanto a pessoa
+// está digitando: ou completa a sugestão, ou fica no mesmo campo (na
+// letra, insere indentação). Shift+Tab volta; em campo vazio/genérico,
+// o Tab navega normalmente.
 //
 // As candidatas vêm, nesta ordem de confiança: texto já digitado no próprio
 // campo (letra da cifra), palavras que o usuário já digitou antes, títulos/
-// artistas/gêneros da biblioteca e só por último um dicionário genérico
-// (com prefixo maior, para não empurrar palavra que nada tem a ver).
+// artistas/gêneros e palavras das letras da biblioteca e, por último, um
+// vocabulário comum de português (com prefixo maior, para não empurrar
+// palavra que nada tem a ver). Frases comuns fora da biblioteca entram
+// só depois de todas essas fontes.
 import { buildChordCatalog, CHORD_TOKEN_RE } from './chords'
+import { BUILTIN_COMMON_PHRASES, COMMON_PORTUGUESE_WORDS } from './portugueseWords'
 
 export const AUTOCOMPLETE_STORAGE_KEY = 'mrq-cifras.autocomplete.words'
 
@@ -57,6 +61,9 @@ export const BUILTIN_WORDS: string[] = [
   'missionário', 'missionários', 'diácono', 'presbítero', 'bispo', 'apóstolo',
   'profeta', 'mestre', 'discípulo', 'discípulos', 'aprendiz', 'aluno', 'professor',
 ]
+
+/** Dicionário genérico: o de louvor acima + vocabulário comum de português. */
+const GENERIC_DICTIONARY: string[] = [...BUILTIN_WORDS, ...COMMON_PORTUGUESE_WORDS]
 
 export function currentWordAt(value: string, caret: number): { start: number; end: number; word: string } {
   const end = Math.max(0, Math.min(caret, value.length))
@@ -380,6 +387,8 @@ export interface AutocompleteCorpus {
   titles?: string[]
   artists?: string[]
   genres?: string[]
+  /** Palavras da biblioteca (títulos, artistas e letras) para sugerir em qualquer campo. */
+  words?: string[]
   /** Frases prontas da biblioteca (linhas de letra, títulos) para completar frases inteiras. */
   phrases?: string[]
 }
@@ -405,7 +414,7 @@ export function attachTabAutocomplete(doc: Document = document, options: TabAuto
     ghost.textContent = ''
   }
 
-  const genericSource: SuggestionSource = { words: BUILTIN_WORDS, minPrefix: MIN_GENERIC_PREFIX, order: 'shortest' }
+  const genericSource: SuggestionSource = { words: GENERIC_DICTIONARY, minPrefix: MIN_GENERIC_PREFIX, order: 'shortest' }
   let chordCatalog: string[] | null = null
 
   function currentLineAt(value: string, caret: number): string {
@@ -454,12 +463,14 @@ export function attachTabAutocomplete(doc: Document = document, options: TabAuto
     const artistWords = wordsFromText((corpus.artists ?? []).join(' '))
     const genreWords = wordsFromText((corpus.genres ?? []).join(' '))
     const allWords = wordsFromText([...(corpus.titles ?? []), ...(corpus.artists ?? []), ...(corpus.genres ?? [])].join(' '))
+    const corpusWords = corpus.words ?? []
     switch (kind) {
       case 'artist':
         return suggestionFromSources(word, [
           { words: learned, order: 'first' },
           { words: artistWords, order: 'first' },
           { words: titleWords, order: 'first' },
+          { words: corpusWords, order: 'first' },
           genericSource,
         ])
       case 'title':
@@ -467,23 +478,27 @@ export function attachTabAutocomplete(doc: Document = document, options: TabAuto
           { words: learned, order: 'first' },
           { words: titleWords, order: 'first' },
           { words: artistWords, order: 'first' },
+          { words: corpusWords, order: 'first' },
           genericSource,
         ])
       case 'genre':
         return suggestionFromSources(word, [
           { words: genreWords, order: 'first' },
           { words: learned, order: 'first' },
+          { words: corpusWords, order: 'first' },
           genericSource,
         ])
       case 'search':
         return suggestionFromSources(word, [
           { words: learned, order: 'first' },
           { words: wordsFromText([...(corpus.titles ?? []), ...(corpus.artists ?? [])].join(' ')), order: 'first' },
+          { words: corpusWords, order: 'first' },
           genericSource,
         ])
       default:
         return suggestionFromSources(word, [
           { words: learned, order: 'first' },
+          { words: corpusWords, order: 'first' },
           { words: allWords, order: 'first' },
           genericSource,
         ])
@@ -524,9 +539,18 @@ export function attachTabAutocomplete(doc: Document = document, options: TabAuto
       if (insert) return { insert }
     }
     const completion = suggestFor(field, word)
-    if (!completion) return null
-    const insert = completion.slice(word.length)
-    return insert ? { insert, completion } : null
+    if (completion) {
+      const insert = completion.slice(word.length)
+      if (insert) return { insert, completion }
+    }
+    // Último recurso: frase comum que ainda não existe no app/biblioteca.
+    // Exige 3 letras ou uma frase já começada (2+ palavras), para não
+    // empurrar frase genérica com prefixo curtíssimo.
+    const beforeWordCount = before.trim() ? before.trim().split(/\s+/).length : 0
+    const builtinInsert = word.length >= 3 || beforeWordCount >= 2
+      ? phraseSuggestion(before, BUILTIN_COMMON_PHRASES)
+      : null
+    return builtinInsert ? { insert: builtinInsert } : null
   }
 
   /** Desenha o fantasma inline: espelho do campo com a sugestão em cinza. */
@@ -639,21 +663,35 @@ export function attachTabAutocomplete(doc: Document = document, options: TabAuto
       return
     }
     if (event.key !== 'Tab' || event.shiftKey) return
-    if (current && !dismissed) {
-      const target = event.target
-      if (target === current.field || doc.activeElement === current.field) {
+    const target = event.target
+    if (!isAutocompleteField(target)) return
+    if (!dismissed) {
+      // Recalcula na hora: a sugestão guardada pode estar velha (valor
+      // posto sem evento de digitação) e o Tab não pode pular de linha.
+      const fresh = current && current.field === target
+        ? current
+        : (() => {
+            const suggestion = suggestInsert(target)
+            return suggestion ? { field: target, insert: suggestion.insert, completion: suggestion.completion } : null
+          })()
+      if (fresh) {
         event.preventDefault()
-        const { field, insert, completion } = current
-        complete(field, insert, completion)
+        complete(fresh.field, fresh.insert, fresh.completion)
         return
       }
     }
     // Na letra (textarea), o Tab nunca sai da linha: sem sugestão, ele
     // insere a indentação no próprio campo, como num editor de texto.
-    const target = event.target
-    if (isAutocompleteField(target) && target instanceof HTMLTextAreaElement) {
+    if (target instanceof HTMLTextAreaElement) {
       event.preventDefault()
       complete(target, '\t')
+      return
+    }
+    // Campo de texto com conteúdo (título, artista, busca...): o Tab fica
+    // no mesmo campo enquanto a pessoa está digitando — não muda de linha.
+    // Campo vazio ou genérico (ex.: login) mantém a navegação normal.
+    if (target.value.length > 0 && autocompleteFieldKind(target) !== 'generic') {
+      event.preventDefault()
     }
   }
 

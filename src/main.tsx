@@ -10,7 +10,7 @@ import { getSession, handleAuthCallback } from './lib/auth'
 import { restoreIdentity } from './lib/bootstrap'
 import { handleCloudAuthCallback, scheduleCloudSync, startCloudAutoSync } from './lib/cloud'
 import { loadSettings } from './lib/settings'
-import { attachTabAutocomplete } from './lib/autocomplete'
+import { attachTabAutocomplete, wordsFromText } from './lib/autocomplete'
 import { CHORD_TOKEN_RE } from './lib/chords'
 import './styles.css'
 
@@ -61,6 +61,17 @@ function libraryPhrases(): string[] {
   return phrases
 }
 
+let autocompleteWordsCache: { sig: string; words: string[] } | null = null
+
+function libraryWords(): string[] {
+  const songs = store.get().songs
+  const sig = songs.reduce((acc, s) => acc + s.title.length + s.artist.length + s.genre.length + s.content.length, songs.length)
+  if (autocompleteWordsCache?.sig === String(sig)) return autocompleteWordsCache.words
+  const words = wordsFromText(songs.map((s) => `${s.title} ${s.artist} ${s.genre} ${s.content}`).join('\n')).slice(0, 4000)
+  autocompleteWordsCache = { sig: String(sig), words }
+  return words
+}
+
 attachTabAutocomplete(document, {
   corpus: () => {
     const songs = store.get().songs
@@ -68,6 +79,7 @@ attachTabAutocomplete(document, {
       titles: songs.map((s) => s.title),
       artists: songs.map((s) => s.artist),
       genres: songs.map((s) => s.genre),
+      words: libraryWords(),
       phrases: libraryPhrases(),
     }
   },
