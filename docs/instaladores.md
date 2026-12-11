@@ -63,12 +63,12 @@ O workflow `.github/workflows/release.yml` gera todos os artefatos a cada push n
 | `android` | `app-debug.apk` | instala o SDK com `sdkmanager`, troca JDK para 21 e roda `chmod +x android/gradlew` antes do Gradle |
 | `ios` | `MRQ-Cifras-unsigned.ipa` (sem assinatura) | usa `-project ios/App/App.xcodeproj` (o projeto usa SPM, não há `.xcworkspace`) |
 
-Os binários publicados ficam no Release `v0.1.0`:
+Os binários publicados ficam no Release `v0.2.0`:
 
-- Windows: `https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.1.0/MRQ-Cifras-Setup-0.1.0.exe`
-- macOS (Apple Silicon): `https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.1.0/MRQ-Cifras-0.1.0-arm64.dmg`
-- macOS (Intel): `https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.1.0/MRQ-Cifras-0.1.0.dmg`
-- iPhone / iPad (sem assinatura): `https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.1.0/MRQ-Cifras-0.1.0-unsigned.ipa`
-- Android: `https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.1.0/MRQ-Cifras-0.1.0.apk`
+- Windows: `https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.2.0/MRQ-Cifras-Setup-0.2.0.exe`
+- macOS (Apple Silicon): `https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.2.0/MRQ-Cifras-0.2.0-arm64.dmg`
+- macOS (Intel): `https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.2.0/MRQ-Cifras-0.2.0.dmg`
+- iPhone / iPad (sem assinatura): `https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.2.0/MRQ-Cifras-0.2.0-unsigned.ipa`
+- Android: `https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.2.0/MRQ-Cifras-0.2.0.apk`
 
 O `.ipa` sem assinatura não instala sozinho: precisa ser assinado com o Apple ID do usuário (Sideloadly, AltStore ou Xcode) antes de abrir no iPhone.

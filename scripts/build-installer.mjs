@@ -22,7 +22,7 @@ function build() {
 if (target === 'win') {
   build()
   run('npx', ['electron-builder', '--win', '--publish', 'never'])
-  note('Instalador em release/MRQ-Cifras-Setup-0.1.0.exe')
+  note('Instalador em release/MRQ-Cifras-Setup-0.2.0.exe')
 } else if (target === 'mac') {
   if (process.platform !== 'darwin') {
     note('AVISO: .dmg e .app só podem ser gerados em macOS. Abra este projeto em um Mac para continuar.')

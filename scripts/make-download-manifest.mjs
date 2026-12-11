@@ -9,7 +9,7 @@ const publicDir = resolve(root, 'public', 'downloads')
 await mkdir(publicDir, { recursive: true })
 
 const candidates = [
-  { id: 'windows', from: join(releaseDir, 'MRQ-Cifras-Setup-0.1.0.exe'), label: 'MRQ-Cifras-Setup-0.1.0.exe' },
+  { id: 'windows', from: join(releaseDir, 'MRQ-Cifras-Setup-0.2.0.exe'), label: 'MRQ-Cifras-Setup-0.2.0.exe' },
   { id: 'mac', from: join(releaseDir, 'MRQ Cifras.dmg'), label: 'MRQ-Cifras.dmg' },
   { id: 'android', from: resolve(root, 'android', 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk'), label: 'MRQ-Cifras.apk' },
 ]

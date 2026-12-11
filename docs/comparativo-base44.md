@@ -25,7 +25,7 @@ Nada foi alterado no app publicado; nenhuma credencial foi copiada.
 - **SQLite local real**, com três repositórios: `webRepository` (IndexedDB), `nativeRepository` (`@capacitor-community/sqlite`), `webRepository` do Electron via `sql.js`. `resolveRepository()` prioriza Mobile > Native > Web.
 - **Sincronização com Supabase** (`src/lib/cloud/`): registros por entidade na tabela `mrq_records`, protegidos por RLS (`auth.uid()`), com 6 tabelas centrais no snapshot e tabelas extras em `sync.extraTables`.
 - **Fila de edições preservada** e merge por `updatedAt`/`deletedAt` em conflito (`src/lib/cloud/sync.ts`, `src/lib/sync/merge.ts`).
-- **Builds multiplataforma**: instalador Windows (`dist/MRQ-Cifras-Setup-0.1.0.exe`), projeto Xcode/iOS, Android via Capacitor, PWA via Cloudflare Pages.
+- **Builds multiplataforma**: instalador Windows (`dist/MRQ-Cifras-Setup-0.2.0.exe`), projeto Xcode/iOS, Android via Capacitor, PWA via Cloudflare Pages.
 - **Marca própria** e script `brand:sweep` que varre nomes/domínios/cores originais.
 - **Testes**: 33 testes unitários + 78 E2E cobrindo as 26 rotas e o fluxo offline/sync.
 

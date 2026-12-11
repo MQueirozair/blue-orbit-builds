@@ -1,7 +1,7 @@
 {
   "name": "mrq-cifras-local",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Cifras, repertórios e ensaios no seu dispositivo.",
   "author": "MRQ Studio",
   "type": "module",
