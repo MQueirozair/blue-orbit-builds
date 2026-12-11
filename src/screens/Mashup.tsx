@@ -239,7 +239,7 @@ export default function Mashup() {
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-400/15 text-emerald-300"><Scissors size={19} /></span>
           <div>
             <h1 className="text-base font-bold">Mesa de Retalhos</h1>
-            <p className="text-[11px] text-zinc-500">arraste trechos de 3 ou mais cifras - tudo entra no mesmo tom automaticamente</p>
+            <p className="text-[11px] text-zinc-500">Arraste trechos de 3 ou mais cifras — tudo entra no mesmo tom automaticamente.</p>
           </div>
         </div>
         <div className="flex items-center gap-2">

@@ -1,29 +1,29 @@
 {
-  "updatedAt": "2026-12-10",
+  "updatedAt": "2026-12-11",
   "files": {
     "windows": {
-      "url": "https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.1.0/MRQ-Cifras-Setup-0.1.0.exe",
+      "url": "https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.2.0/MRQ-Cifras-Setup-0.2.0.exe",
       "label": "Instalador Windows (arquivo único)",
-      "size": 107765870,
+      "size": 107768109,
       "local": true
     },
     "mac": {
-      "url": "https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.1.0/MRQ-Cifras-0.1.0.dmg",
+      "url": "https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.2.0/MRQ-Cifras-0.2.0.dmg",
       "label": "MRQ Cifras para macOS (Intel)",
-      "size": 138361445,
-      "mirror": "https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.1.0/MRQ-Cifras-0.1.0-arm64.dmg",
+      "size": 138369433,
+      "mirror": "https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.2.0/MRQ-Cifras-0.2.0-arm64.dmg",
       "local": true
     },
     "iphone": {
-      "url": "https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.1.0/MRQ-Cifras-0.1.0-unsigned.ipa",
+      "url": "https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.2.0/MRQ-Cifras-0.2.0-unsigned.ipa",
       "label": "MRQ Cifras para iPhone (sem assinatura)",
-      "size": 3792144,
+      "size": 3794500,
       "local": true
     },
     "android": {
-      "url": "https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.1.0/MRQ-Cifras-0.1.0.apk",
-      "label": "MRQ-Cifras-0.1.0.apk",
-      "size": 15478264,
+      "url": "https://github.com/MQueirozair/blue-orbit-builds/releases/download/v0.2.0/MRQ-Cifras-0.2.0.apk",
+      "label": "MRQ-Cifras-0.2.0.apk",
+      "size": 15481220,
       "local": true
     }
   }

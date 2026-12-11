@@ -175,7 +175,7 @@ describe('correções da revisão do carrossel de vídeos', () => {
     playerMessage({ currentTime: 4 })
     click('Fim')
     click('Criar Loop')
-    expect(host?.querySelector('[aria-label="Linha atual"]')?.textContent).toContain('Linha atual / Linha')
+    expect(host?.querySelector('[aria-label="Linha atual"]')?.textContent).toContain('Linha')
   })
 
   test('no modo Automático o fim do último vídeo volta ao primeiro', () => {

@@ -245,7 +245,7 @@ export default function NewSong() {
           onClick={() => window.open(`https://www.youtube.com/watch?v=${videoId}`, '_blank', 'noopener,noreferrer')}>
           <ExternalLink size={14} /> Abrir no YouTube
         </Button>
-        <p className="text-xs text-muted">● {videoId ? (videoLoaded ? 'Player carregado' : 'Video pronto — clique para carregar o player') : 'Nenhum vídeo informado'}</p>
+        <p className="text-xs text-muted">● {videoId ? (videoLoaded ? 'Player carregado' : 'Vídeo pronto — clique para carregar o player') : 'Nenhum vídeo informado'}</p>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" disabled={!videoId} onClick={() => { setVideoLoaded(true); toast('info', 'Vídeo sincronizado com a música.') }}><Link2 size={13} /> Sincronizar</Button>
           <Button size="sm" variant="secondary" disabled={!videoId} onClick={() => { setPlayerKey((k) => k + 1); setVideoLoaded(true) }}><RefreshCw size={13} /> Recarregar</Button>

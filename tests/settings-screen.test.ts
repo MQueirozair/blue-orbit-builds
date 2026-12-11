@@ -25,7 +25,7 @@ describe('tela de configurações', () => {
       root?.render(createElement(MemoryRouter, null, createElement(ToastProvider, null, createElement(Settings))))
     })
     const text = host.textContent || ''
-    for (const label of ['Aparência', 'Visualização', 'Recursos', 'Música', 'Auto Scroll', 'Offline', 'Avançado', 'Palco & Pedal']) {
+    for (const label of ['Aparência', 'Visualização', 'Recursos', 'Música', 'Rolagem automática', 'Offline', 'Avançado', 'Palco & Pedal']) {
       expect(text).toContain(label)
     }
     for (const action of ['Exportar', 'Importar', 'Restaurar', 'Salvar']) {

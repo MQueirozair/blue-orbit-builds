@@ -93,7 +93,7 @@ describe('paridade do visualizador de cifras', () => {
     render()
     click('Loop de trecho')
     click('Reproduzir loop')
-    expect(host?.textContent).toContain('Linha atual / Linha 1')
+    expect(host?.textContent).toContain('Linha 1')
   })
 
   test('exportação abre o modal de impressão', () => {

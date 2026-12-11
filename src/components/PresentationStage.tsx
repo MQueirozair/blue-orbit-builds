@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Bluetooth, ChevronLeft, ChevronRight, EyeOff, FileText, Gauge, LayoutGrid, LayoutList, ListMusic,
-  Mic, Minus, Music, Pause, Play, Plus, Repeat, RotateCcw, Search, Video, X, ZoomIn,
+  Minus, Music, Pause, Play, Plus, Repeat, RotateCcw, Search, Video, X, ZoomIn,
 } from 'lucide-react'
 import ChordSheet from './ChordSheet'
 import { CHORD_RE, KEYS, keyName, parseSheet, transposeChord, transposeSheet } from '../lib/chords'
 import { useSettings } from '../lib/settings'
 import { SHEET_COLORS } from '../lib/sheetRender'
 import { openFloatingVideo } from '../lib/video'
+import { scrollDelay } from '../lib/autoScroll'
+import { connectMidiPedal, pedalStatus, type PedalStatus } from '../lib/stagePedal'
 import type { Song } from '../lib/types'
 
 export type StageSong = { title: string; artist?: string; key: string; bpm?: number; notes?: string; setup?: string }
@@ -137,6 +139,8 @@ export default function PresentationStage({
   const orientationInitialized = useRef(false)
   const [zoomLocked, setZoomLocked] = useState(true)
   const [autoScroll, setAutoScroll] = useState(false)
+  const [scrollSpeed, setScrollSpeed] = useState(3)
+  const [pedal, setPedal] = useState<PedalStatus>(() => pedalStatus())
   const sheetRef = useRef<HTMLDivElement | null>(null)
 
   // Telas pequenas abrem com o palco limpo: painel de partes recolhido, fonte legível e mais área para a cifra.
@@ -179,9 +183,9 @@ export default function PresentationStage({
 
   useEffect(() => {
     if (!autoScroll) return
-    const id = window.setInterval(() => window.scrollBy(0, 1), 40)
+    const id = window.setInterval(() => window.scrollBy(0, 1), scrollDelay(scrollSpeed))
     return () => window.clearInterval(id)
-  }, [autoScroll])
+  }, [autoScroll, scrollSpeed])
 
   useEffect(() => {
     setActiveLine(null)
@@ -193,6 +197,11 @@ export default function PresentationStage({
     setActiveLine(section.line)
     const target = sheetRef.current?.querySelector<HTMLElement>(`[data-sheet-line="${section.line}"]`)
     target?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+  }
+
+  async function conectarPedal() {
+    setPedal('connecting')
+    setPedal(await connectMidiPedal())
   }
 
   function reset() {
@@ -245,9 +254,8 @@ export default function PresentationStage({
 
         <Divider />
 
-        <ToolButton label="Pedal Bluetooth" title="Conectar pedal Bluetooth/MIDI" ><Bluetooth size={18} /></ToolButton>
+        <ToolButton label={pedal === 'on' ? 'Pedal conectado' : 'Conectar pedal'} title={pedal === 'error' ? 'Nenhum pedal MIDI encontrado neste aparelho' : 'Conectar pedal Bluetooth/USB (MIDI)'} onClick={() => { void conectarPedal() }} active={pedal === 'on'}><Bluetooth size={18} className={pedal === 'error' ? 'text-amber-400' : ''} /></ToolButton>
         <ToolButton label="Buscar música" title="Buscar música no setlist" onClick={() => setSetlistOpen(true)}><Search size={18} /></ToolButton>
-        <ToolButton label="Trocar música por comando de voz" title="Trocar música por comando de voz"><Mic size={18} className="text-emerald-400" /></ToolButton>
         <ToolButton label="Zoom bloqueado" title={zoomLocked ? 'Zoom bloqueado' : 'Zoom liberado'} onClick={() => setZoomLocked((v) => !v)} active={!zoomLocked}><ZoomIn size={18} className={zoomLocked ? 'text-amber-400' : ''} /></ToolButton>
         {song.youtubeUrl && <ToolButton label="Abrir vídeo" title="Abrir vídeo da música" onClick={() => openFloatingVideo({ title: song.title, url: song.youtubeUrl! })}><Video size={18} /></ToolButton>}
 
@@ -352,11 +360,12 @@ export default function PresentationStage({
             <div className="space-y-3 border-b border-zinc-700 bg-zinc-800 p-3">
               <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-green-400"><Repeat size={14} /> Loop de Trecho</span>
               <div className="flex flex-wrap gap-1">
-                {sections.map((section) => <span key={`${section.name}-${section.occurrence}`} className="rounded border border-zinc-600 bg-zinc-700 px-2 py-0.5 font-mono text-xs text-zinc-300">{shortCode(section.name, section.occurrence)}</span>)}
+                {sections.map((section) => <button key={`${section.name}-${section.occurrence}`} type="button" aria-pressed={activeLine === section.line} onClick={() => selectSection(section)} className={`rounded border px-2 py-0.5 font-mono text-xs ${activeLine === section.line ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-200' : 'border-zinc-600 bg-zinc-700 text-zinc-300 hover:border-zinc-400'}`}>{shortCode(section.name, section.occurrence)}</button>)}
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
-                <button type="button" className="rounded border border-zinc-600 px-2 py-1 text-zinc-300">Iniciar Loop</button>
-                <span>Vel 1–5</span>
+                <button type="button" aria-pressed={autoScroll} onClick={() => setAutoScroll((v) => !v)} className={`rounded border px-2 py-1 ${autoScroll ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-200' : 'border-zinc-600 text-zinc-300 hover:border-zinc-400'}`}>{autoScroll ? 'Parar rolagem' : 'Iniciar rolagem'}</button>
+                <span>Velocidade</span>
+                {[1, 2, 3, 4, 5].map((speed) => <button key={speed} type="button" aria-label={`Velocidade ${speed}`} aria-pressed={scrollSpeed === speed} onClick={() => setScrollSpeed(speed)} className={`h-6 w-6 rounded border ${scrollSpeed === speed ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-200' : 'border-zinc-600 text-zinc-300 hover:border-zinc-400'}`}>{speed}</button>)}
               </div>
             </div>
             <ol className="max-h-64 overflow-y-auto p-3 text-sm text-zinc-300">

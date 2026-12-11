@@ -277,7 +277,7 @@ export default function Bible() {
               </Card>
             )}
             <div className="flex items-center justify-between gap-2">
-              <Button size="sm" onClick={() => { if (selectedChapter > 1) setSelectedChapter(selectedChapter - 1) }} disabled={selectedChapter === 1}><ChevronLeft size={14} /> Ant</Button>
+              <Button size="sm" onClick={() => { if (selectedChapter > 1) setSelectedChapter(selectedChapter - 1) }} disabled={selectedChapter === 1}><ChevronLeft size={14} /> Anterior</Button>
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-bold">{selectedBook} {selectedChapter}</h2>
                 {tts.supported && (
@@ -287,7 +287,7 @@ export default function Bible() {
                 )}
                 {tts.speaking && <Button size="sm" variant="ghost" onClick={stopReading} title="Parar leitura"><VolumeX size={14} /></Button>}
               </div>
-              <Button size="sm" onClick={() => { if (currentBook && selectedChapter < currentBook.chapters) setSelectedChapter(selectedChapter + 1) }} disabled={!currentBook || selectedChapter >= (currentBook?.chapters || 1)}>Próx <ChevronRight size={14} /></Button>
+              <Button size="sm" onClick={() => { if (currentBook && selectedChapter < currentBook.chapters) setSelectedChapter(selectedChapter + 1) }} disabled={!currentBook || selectedChapter >= (currentBook?.chapters || 1)}>Próximo <ChevronRight size={14} /></Button>
             </div>
             <div className="relative">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />

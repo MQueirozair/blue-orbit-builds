@@ -54,3 +54,19 @@ describe('reconhecimento de acordes', () => {
     expect(sheetHtml('A2')).toContain('<span style="color:#fb923c">A2</span>')
   })
 })
+
+describe('acordes inline na letra', () => {
+  test('transpõe acordes entre colchetes sem mexer no texto', () => {
+    expect(transposeSheet('[G]Canta a canção [Em]comigo', 2)).toBe('[A]Canta a canção [F#m]comigo')
+    expect(transposeSheet('[C#m7]Vem', -1)).toBe('[Cm7]Vem')
+  })
+
+  test('não transpõe nomes de seção entre colchetes', () => {
+    expect(transposeSheet('[Refrão]', 2)).toBe('[Refrão]')
+    expect(transposeSheet('[Verso 2]', 5)).toBe('[Verso 2]')
+  })
+
+  test('transpõe o acorde inline sem mexer na letra seguinte', () => {
+    expect(transposeSheet('[C]A [F]B', 1)).toBe('[C#]A [F#]B')
+  })
+})

@@ -93,12 +93,12 @@ function op(entity: EntityName, recordId: string, kind: SyncOp['kind'] = 'upsert
   return { id: uid(), entity, recordId, kind, at: now() }
 }
 
-/** Grava com limite de 5 MB e rollback: se falhar, o estado anterior volta intacto. */
+/** Grava com limite de 10 MB e rollback: se falhar, o estado anterior volta intacto. */
 function commit(next: DB): boolean {
   const previous = state
   const bytes = new TextEncoder().encode(JSON.stringify(next)).length
   if (bytes > STORAGE_LIMIT_BYTES) {
-    setStorageError(`Limite de 5 MB excedido (${(bytes / 1024 / 1024).toFixed(1)} MB). A alteração foi desfeita — exporte um backup antes de continuar.`)
+    setStorageError(`Limite de 10 MB excedido (${(bytes / 1024 / 1024).toFixed(1)} MB). A alteração foi desfeita — exporte um backup antes de continuar.`)
     listeners.forEach((fn) => fn())
     return false
   }
@@ -578,7 +578,7 @@ export const store = {
   importJson(raw: string) {
     const parsed = JSON.parse(raw) as DB
     if (!Array.isArray(parsed.songs) || !Array.isArray(parsed.repertoires)) throw new Error('Arquivo inválido')
-    if (!commit(migrate(parsed))) throw new Error('Arquivo maior que o limite de 5 MB')
+    if (!commit(migrate(parsed))) throw new Error('Arquivo maior que o limite de 10 MB')
   },
   reset() { commit(seed()) },
   pendingOps(): SyncOp[] { return structuredClone(state.pending) },

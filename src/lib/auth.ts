@@ -60,7 +60,7 @@ export const ROLES: { id: Role; label: string; hint: string }[] = [
 export const PERMISSIONS: Permission[] = [
   { id: 'account.view', label: 'Ver minha conta', group: 'Conta e acesso' },
   { id: 'account.edit', label: 'Editar meu perfil', group: 'Conta e acesso' },
-  { id: 'auth.manage', label: 'Gerenciar logins e sessões', group: 'Conta e acesso', hint: 'Escolher quem entra e por quanto tempo.' },
+  { id: 'auth.manage', label: 'Gerenciar acessos e sessões', group: 'Conta e acesso', hint: 'Escolher quem entra e por quanto tempo.' },
   { id: 'songs.view', label: 'Ver cifras', group: 'Cifras' },
   { id: 'songs.create', label: 'Criar cifras', group: 'Cifras' },
   { id: 'songs.edit', label: 'Editar cifras', group: 'Cifras' },

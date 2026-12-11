@@ -160,7 +160,7 @@ export function Groups() {
                 <input type="file" accept="image/*" aria-label={`Escolher imagem do grupo ${g.name}`} className="sr-only"
                   onChange={async (e) => { const data = await pickGroupPhoto(e); if (data) { store.updateGroup(g.id, { photo: data }); toast('success', 'Imagem do grupo atualizada.') } }} />
               </label>
-              <Button size="sm" onClick={() => openGroup(g.id)}>Stats</Button>
+              <Button size="sm" onClick={() => openGroup(g.id)}>Estatísticas</Button>
               <Button size="sm" onClick={() => openGroup(g.id)}><CalendarDays size={13} /> Agenda</Button>
             </>}
           </div>
@@ -294,7 +294,7 @@ export function Groups() {
           <p className="font-semibold text-accent">Ferramentas do grupo</p>
 
           <div>
-            <p className="mb-1 text-xs font-semibold">1. Localistas — locais de ensaio</p>
+            <p className="mb-1 text-xs font-semibold">1. Locais de ensaio</p>
             <div className="flex flex-wrap gap-2">
               <Field className="!min-w-[180px] flex-1" value={venueName} onChange={(e) => setVenueName(e.target.value)} placeholder="Sala, igreja, endereço" aria-label="Novo local de ensaio" />
               <Button size="sm" disabled={!venueName.trim()} onClick={() => { store.addVenue(group.id, venueName); setVenueName(''); toast('success', 'Local adicionado.') }}>Adicionar local</Button>
@@ -846,7 +846,7 @@ export function TransposeTool() {
         />
       </div>
     </Card>
-    <p className="mt-2 text-xs text-muted">As 36 tons disponíveis também estão no seletor do editor e do visualizador. {KEYS.length} opções.</p>
+    <p className="mt-2 text-xs text-muted">Os 36 tons disponíveis também estão no seletor do editor e do visualizador. {KEYS.length} opções.</p>
   </div>
 }
 

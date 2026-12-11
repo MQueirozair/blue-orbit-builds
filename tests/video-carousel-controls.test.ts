@@ -79,7 +79,7 @@ describe('controles do carrossel de vídeos', () => {
     const src = host?.querySelector('iframe')?.getAttribute('src') || ''
     expect(src).toContain('youtube-nocookie.com/embed/AAAAAAAAAAA')
     expect(src).toContain('enablejsapi=1')
-    for (const label of ['Pedal', 'Ant.', 'Próx.', 'Letra', 'Normal', 'Repetir', 'Automático',
+    for (const label of ['Pedal', 'Anterior', 'Próximo', 'Letra', 'Normal', 'Repetir', 'Automático',
       'Tom', 'Cifras', 'Metrônomo', 'Início', 'Fim', 'Criar Loop', 'Diminuir fonte', 'Aumentar fonte']) {
       expect(host?.querySelector(`[aria-label="${label}"]`), `controle ${label}`).not.toBeNull()
     }

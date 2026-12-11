@@ -277,8 +277,8 @@ export default function VideoCarouselPlayer({
       <Button size="sm" aria-label="Pedal" aria-pressed={pedal === 'on'}
         variant={pedal === 'on' ? 'primary' : 'secondary'}
         onClick={() => { void togglePedal().then(setPedal) }}>Pedal {pedal === 'on' ? '✓' : ''}</Button>
-      <Button size="sm" aria-label="Ant." onClick={onPrev}><SkipBack size={14} /> Ant.</Button>
-      <Button size="sm" aria-label="Próx." onClick={onNext}>Próx.</Button>
+      <Button size="sm" aria-label="Anterior" onClick={onPrev}><SkipBack size={14} /> Anterior</Button>
+      <Button size="sm" aria-label="Próximo" onClick={onNext}>Próximo</Button>
       <Button size="sm" aria-label="Letra" aria-pressed={showLyrics}
         variant={showLyrics ? 'primary' : 'secondary'}
         onClick={() => setShowLyrics((value) => !value)}>Letra</Button>

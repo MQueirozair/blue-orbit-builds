@@ -76,11 +76,27 @@ export function keyName(key: string, semitones: number, notation: Notation = 'au
   return names[((base + semitones) % 12 + 12) % 12] + (/m$/.test(key) ? 'm' : '')
 }
 
+const INLINE_CHORD_RE = /\[([^\][\n]+)\]/g
+
+/** Transpõe acordes escritos inline na letra, no formato `[G]Canta`. */
+function transposeInlineChords(line: string, semitones: number, useFlat: boolean): string {
+  let out = ''
+  let cursor = 0
+  for (const m of line.matchAll(INLINE_CHORD_RE)) {
+    const start = m.index ?? 0
+    const inner = m[1].trim()
+    if (!CHORD_TOKEN_RE.test(inner)) continue
+    out += line.slice(cursor, start) + `[${transposeChord(inner, semitones, useFlat)}]`
+    cursor = start + m[0].length
+  }
+  return cursor ? out + line.slice(cursor) : line
+}
+
 export function transposeSheet(content: string, semitones: number, key = 'C', notation: Notation = 'auto'): string {
   if (!semitones && notation === 'auto') return content
   const useFlat = notation === 'flat' || (notation === 'auto' && (/b/.test(key) || ['F', 'Bb', 'Eb', 'Ab', 'Db', 'Gb'].includes(key)))
   return content.split('\n').map((line) => {
-    if (!isChordLine(line)) return line
+    if (!isChordLine(line)) return transposeInlineChords(line, semitones, useFlat)
     const pairs: { start: number; end: number; to: string }[] = []
     for (const m of line.matchAll(CHORD_RE)) {
       pairs.push({ start: m.index ?? 0, end: (m.index ?? 0) + m[0].length, to: transposeChord(m[0], semitones, useFlat) })

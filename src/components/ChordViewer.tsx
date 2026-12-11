@@ -13,7 +13,7 @@ import { chordToDegree, extractSheetChords, harmonicField } from '../lib/harmony
 import { clampFontSize, speedEmoji } from '../lib/display'
 import { SHEET_COLORS } from '../lib/sheetRender'
 import ChordSheet from './ChordSheet'
-import { scrollDelay } from '../lib/autoScroll'
+import { autoScrollAllowed, nextScrollTop, scrollDelay } from '../lib/autoScroll'
 import { buildLoopSegments, loopDelays, sectionRanges } from '../lib/songLoop'
 import { downloadSong, isSongDownloaded, removeDownload } from '../lib/songDownload'
 import { pedalStatus, subscribePedal, togglePedal } from '../lib/stagePedal'
@@ -103,16 +103,22 @@ export default function ChordViewer({ song, baseTranspose = 0, mode = 'reading',
   const fontFamily = settings.fontFamily === 'mono' ? 'ui-monospace, SFMono-Regular, monospace' : settings.fontFamily === 'serif' ? 'Georgia, serif' : undefined
 
   useEffect(() => {
-    const el = sheetRef.current
-    if (!el || !settings.autoScrollEnabled || !autoScrollOn || mode !== 'performance') return
-    el.style.scrollBehavior = settings.scrollSmooth ? 'smooth' : 'auto'
-    const advance = () => { el.scrollTop = el.scrollTop + 8 >= el.scrollHeight ? 0 : el.scrollTop + 8 }
+    if (!autoScrollAllowed(mode, settings.autoScrollEnabled, autoScrollOn)) return
+    const sheet = sheetRef.current
+    const page = document.scrollingElement as HTMLElement | null
+    const container = sheet && sheet.scrollHeight > sheet.clientHeight + 4 ? sheet : page
+    if (!container) return
+    container.style.scrollBehavior = settings.scrollSmooth ? 'smooth' : 'auto'
+    const advance = () => {
+      const max = container.scrollHeight - container.clientHeight
+      container.scrollTop = nextScrollTop(container.scrollTop, max)
+    }
     const id = window.setInterval(advance, scrollDelay(scrollSpeed))
     const pause = () => { window.clearInterval(id); setAutoScrollOn(false) }
     if (settings.pauseOnManualScroll) {
-      el.addEventListener('wheel', pause, { passive: true })
-      el.addEventListener('touchstart', pause)
-      return () => { window.clearInterval(id); el.removeEventListener('wheel', pause); el.removeEventListener('touchstart', pause) }
+      container.addEventListener('wheel', pause, { passive: true })
+      container.addEventListener('touchstart', pause)
+      return () => { window.clearInterval(id); container.removeEventListener('wheel', pause); container.removeEventListener('touchstart', pause) }
     }
     return () => window.clearInterval(id)
   }, [settings.autoScrollEnabled, scrollSpeed, settings.scrollSmooth, settings.pauseOnManualScroll, mode, autoScrollOn])
@@ -294,7 +300,7 @@ export default function ChordViewer({ song, baseTranspose = 0, mode = 'reading',
       <Button size="sm" aria-label="Diminuir zoom" disabled={db.zoomLocked} onClick={() => setZoom((z) => Math.max(70, z - 10))}><Minus size={14} /></Button>
       <span className="min-w-10 text-center text-xs text-muted">{zoom}%</span>
       <Button size="sm" aria-label="Aumentar zoom" disabled={db.zoomLocked} onClick={() => setZoom((z) => Math.min(180, z + 10))}><Plus size={14} /></Button>
-      <Button size="sm" variant={zoom === 100 ? 'ghost' : 'secondary'} aria-label="Resetar zoom" disabled={db.zoomLocked} onClick={() => setZoom(100)}><Maximize2 size={14} /></Button>
+      <Button size="sm" variant={zoom === 100 ? 'ghost' : 'secondary'} aria-label="Reiniciar zoom" disabled={db.zoomLocked} onClick={() => setZoom(100)}><Maximize2 size={14} /></Button>
       <Button size="sm" variant="ghost" aria-label={db.zoomLocked ? 'Desbloquear zoom' : 'Bloquear zoom'} title={db.zoomLocked ? 'Zoom bloqueado' : 'Zoom livre'} onClick={() => store.toggleZoom()}>{db.zoomLocked ? '🔒' : '🔓'}</Button>
       <span className="mx-1 h-6 w-px bg-border" />
       <Button size="sm" variant="ghost" aria-pressed={chordsVisible} aria-label="Mostrar ou ocultar acordes" title="Mostrar ou ocultar acordes" onClick={() => setShowChords(!chordsVisible)}>

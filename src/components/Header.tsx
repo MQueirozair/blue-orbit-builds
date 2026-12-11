@@ -15,7 +15,7 @@ const tools = [
   { to: '/polls', label: 'Enquetes', icon: Vote },
   { to: '/live', label: 'Setlist', icon: Mic2 },
   { to: '/gallery', label: 'Galeria', icon: ListMusic },
-  { to: '/transcriber', label: 'Transcricão', icon: Wrench },
+  { to: '/transcriber', label: 'Transcrição', icon: Wrench },
   { to: '/help', label: 'Ajuda', icon: CircleHelp },
   { to: '/chords', label: 'Acordes', icon: BookOpen },
   { to: '/importer', label: 'Importar', icon: Search },

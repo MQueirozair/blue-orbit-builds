@@ -130,7 +130,7 @@ export function NewList() {
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Data do evento" type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} />
           <Field label="Horário (opcional)" type="time" value={eventTime} onChange={(e) => setEventTime(e.target.value)} />
-          <Field label="Local (opcional)" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Onde será" />
+          <Field label="Local (opcional)" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Onde será o evento?" />
           <Field label="Líder (opcional)" value={leader} onChange={(e) => setLeader(e.target.value)} placeholder="Responsável" />
           <Select label="Categoria" value={category} onChange={(e) => setCategory(e.target.value)}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Select>
           <div className="flex items-end gap-3">
@@ -167,7 +167,7 @@ export function NewList() {
         <h2 className="mb-2 font-semibold">Músicas do Repertório {items.some((it) => db.songs.find((x) => x.id === it.songId)?.status === 'draft') ? <span title="Músicas ainda não prontas" className="ml-1 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-amber-300">⚠ {items.filter((it) => db.songs.find((x) => x.id === it.songId)?.status === 'draft').length} rascunho(s)</span> : null}</h2>
         <div className="flex flex-wrap gap-2">
           <Button variant="primary" onClick={() => setPickerOpen(true)}><Plus size={15} /> Adicionar Músicas</Button>
-          <Button variant="secondary" onClick={() => setLibraryOpen(true)}><Search size={15} /> Adicionar do repositório</Button>
+          <Button variant="secondary" onClick={() => setLibraryOpen(true)}><Search size={15} /> Buscar na biblioteca</Button>
         </div>
         {!items.length ? <div className="flex flex-1 flex-col items-center justify-center py-10 text-center text-muted">
           <ListMusic size={30} /><p className="mt-2 text-sm">Adicione músicas para começar.</p>
@@ -223,7 +223,7 @@ export function NewList() {
       </div>
     </Modal>
 
-    <Modal open={libraryOpen} onClose={() => setLibraryOpen(false)} title="Adicionar Músicas ao Repositório" wide>
+    <Modal open={libraryOpen} onClose={() => setLibraryOpen(false)} title="Adicionar músicas ao repertório" wide>
       <p className="mb-3 text-sm text-muted">Busque e filtre para encontrar as músicas desejadas</p>
       <div className="flex flex-wrap gap-2">
         <Field className="min-w-[240px] flex-1" value={libQuery} onChange={(e) => setLibQuery(e.target.value)} placeholder="Buscar por título, artista ou trecho da letra..." aria-label="Buscar por título, artista ou trecho da letra" />

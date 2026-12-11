@@ -338,7 +338,7 @@ function MeditacaoTab({ medSessions, setMedSessions, favVerses, toast }: any) {
       </div>
       <div className="flex gap-2">
         <Button variant="primary" onClick={() => setRunning(!running)}>{running ? <><Pause size={15} /> Pausar</> : <><Play size={15} /> Iniciar</>}</Button>
-        <Button onClick={() => { setRunning(false); setRemaining(duration * 60) }}><RotateCcw size={15} /> Resetar</Button>
+        <Button onClick={() => { setRunning(false); setRemaining(duration * 60) }}><RotateCcw size={15} /> Reiniciar</Button>
       </div>
       <p className="text-xs text-muted">Sessões concluídas: {medSessions}</p>
     </Card>
@@ -639,7 +639,7 @@ function TempoComDeusTab({ toast }: any) {
           <div className="text-3xl font-bold tabular-nums">{String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}</div>
           <div className="flex gap-2">
             <Button variant="primary" onClick={() => { if (running) { setRunning(false); if (breathRef.current) window.clearTimeout(breathRef.current); if (timerRef.current) window.clearInterval(timerRef.current) } else { setRunning(true); startBreath(); startPhaseTimer(remaining || 120) } }}>{running ? <><Pause size={15} /> Pausar</> : <><Play size={15} /> Iniciar</>}</Button>
-            <Button onClick={() => { stopAll(); setRemaining(120) }}><RotateCcw size={15} /> Resetar</Button>
+            <Button onClick={() => { stopAll(); setRemaining(120) }}><RotateCcw size={15} /> Reiniciar</Button>
           </div>
           <div className="mt-2 flex gap-2">
             <Button onClick={() => goPhase(3)}>Orar</Button>

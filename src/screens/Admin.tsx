@@ -456,7 +456,7 @@ export default function Admin() {
   const seedDemo = () => {
     const before = db.songs.length
     store.reset()
-    log('Seed demo', `restaurado (${before} → ${store.get().songs.length})`)
+    log('Dados de demonstração', `restaurado (${before} → ${store.get().songs.length})`)
     toast('info', 'Dados de demonstração restaurados.')
   }
 
@@ -527,8 +527,8 @@ export default function Admin() {
     if (!importPreview) return
     try {
       if (importDryRun) {
-        toast('info', `Dry-run: ${importPreview.counts.songs} cifras, ${importPreview.counts.repertoires} repertórios, ${importPreview.counts.groups} grupos (nada aplicado).`)
-        log('Importação (dry-run)', `${importPreview.counts.songs} cifras`)
+        toast('info', `Simulação: ${importPreview.counts.songs} cifras, ${importPreview.counts.repertoires} repertórios, ${importPreview.counts.groups} grupos (nada aplicado).`)
+        log('Importação (simulação)', `${importPreview.counts.songs} cifras`)
       } else {
         store.importJson(importPreview.raw.includes('"songs"') ? importPreview.raw : JSON.stringify(JSON.parse(importPreview.raw).data || JSON.parse(importPreview.raw)))
         log('Importação aplicada', `${importPreview.counts.songs} cifras`)
@@ -636,7 +636,7 @@ export default function Admin() {
                   { label: 'Deduplicar', icon: Filter, fn: dedupeSongs },
                   { label: 'Normalizar tons', icon: Key, fn: normalizeKeys },
                   { label: 'Reindexar', icon: RefreshCw, fn: reindex },
-                  { label: 'Seed demo', icon: Sparkles, fn: seedDemo },
+                  { label: 'Dados de demonstração', icon: Sparkles, fn: seedDemo },
                   { label: 'Limpar cache', icon: HardDrive, fn: clearCache },
                 ].map(({ label, icon: Icon, fn }) => (
                   <Button key={label} size="sm" variant="ghost" onClick={() => runMaintenance(fn, label)} className="justify-start">
@@ -662,7 +662,7 @@ export default function Admin() {
               ) : <EmptyState icon={<Activity size={18} />} title="Sem atividade" body="Altere cifras ou repertórios para ver a atividade aqui." />}
             </Section>
 
-            <Section title="Top artistas" hint="Distribuição por artista">
+            <Section title="Principais artistas" hint="Distribuição por artista">
               {topArtists.length ? (
                 <div className="space-y-1.5">
                   {topArtists.map(([name, count]) => (
@@ -702,7 +702,7 @@ export default function Admin() {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <Section title="Top artistas" hint="Ranking por quantidade de cifras" actions={<Button size="sm" variant="ghost" onClick={copyStats}><Clipboard size={13} /> Copiar stats</Button>}>
+            <Section title="Principais artistas" hint="Ranking por quantidade de cifras" actions={<Button size="sm" variant="ghost" onClick={copyStats}><Clipboard size={13} /> Copiar estatísticas</Button>}>
               {topArtists.length ? (
                 <div className="space-y-1.5">
                   {topArtists.map(([name, count], i) => (
@@ -814,7 +814,7 @@ export default function Admin() {
                     <div className="mt-0.5 text-sm text-text">{v}</div>
                   </div>
                 ))}
-                {db.user.bio && <div className="sm:col-span-2 rounded-md bg-surface-2 p-2.5"><div className="text-[10px] font-semibold uppercase tracking-wide text-muted">Bio</div><div className="mt-0.5 text-sm text-text">{db.user.bio}</div></div>}
+                {db.user.bio && <div className="sm:col-span-2 rounded-md bg-surface-2 p-2.5"><div className="text-[10px] font-semibold uppercase tracking-wide text-muted">Biografia</div><div className="mt-0.5 text-sm text-text">{db.user.bio}</div></div>}
               </div>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
@@ -831,7 +831,7 @@ export default function Admin() {
                 </Select>
                 <Field label="Experiência" value={userDraft.experience || ''} onChange={(e) => setUserDraft({ ...userDraft, experience: e.target.value })} />
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-medium text-muted">Bio</label>
+                  <label className="mb-1 block text-xs font-medium text-muted">Biografia</label>
                   <Textarea value={userDraft.bio || ''} onChange={(e) => setUserDraft({ ...userDraft, bio: e.target.value })} rows={3} />
                 </div>
               </div>
@@ -861,12 +861,12 @@ export default function Admin() {
             ) : <EmptyState icon={<Users size={18} />} title="Nenhum usuário adicional" body="Adicione contas locais para gerenciar permissões." />}
           </Section>
 
-          <Section title="Feature flags" hint="Recursos ativados nas preferências">
+          <Section title="Recursos" hint="Recursos ativados nas preferências">
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {Object.entries(settings).filter(([, v]) => typeof v === 'boolean').slice(0, 18).map(([k, v]) => (
                 <div key={k} className="flex items-center justify-between rounded-md bg-surface-2 px-2.5 py-1.5 text-xs">
                   <span className="truncate text-text">{k}</span>
-                  <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${v ? 'bg-emerald-500/15 text-emerald-300' : 'bg-surface text-muted'}`}>{v ? 'on' : 'off'}</span>
+                  <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${v ? 'bg-emerald-500/15 text-emerald-300' : 'bg-surface text-muted'}`}>{v ? 'ativo' : 'inativo'}</span>
                 </div>
               ))}
             </div>
@@ -994,7 +994,7 @@ export default function Admin() {
               <Button onClick={() => importRef.current?.click()}><Upload size={15} /> Selecionar arquivo</Button>
               <input ref={importRef} type="file" accept="application/json,.json" className="hidden" aria-label="Selecionar arquivo para importar" onChange={(e) => handleImportFile(e.target.files?.[0])} />
               <label className="flex items-center gap-2 text-xs text-muted">
-                <input type="checkbox" checked={importDryRun} onChange={(e) => setImportDryRun(e.target.checked)} /> Dry-run (não aplicar)
+                <input type="checkbox" checked={importDryRun} onChange={(e) => setImportDryRun(e.target.checked)} /> Simulação (não aplicar)
               </label>
             </div>
             {importPreview && (
@@ -1061,7 +1061,7 @@ export default function Admin() {
 
           <Section title="Zona de perigo" hint="Ações irreversíveis">
             <div className="flex flex-wrap gap-2">
-              <Button variant="danger" onClick={clearAll}><Trash2 size={13} /> Resetar tudo</Button>
+              <Button variant="danger" onClick={clearAll}><Trash2 size={13} /> Reiniciar tudo</Button>
               <Button variant="danger" onClick={() => setShowConfirm({ title: 'Apagar todas as cifras?', body: 'Remove todas as cifras, mantendo repertórios (que ficarão vazios).', action: () => { store.patch((d) => { d.songs = [] }); log('Todas as cifras removidas'); toast('success', 'Cifras removidas.') } })}><Trash2 size={13} /> Apagar cifras</Button>
               <Button variant="danger" onClick={() => setShowConfirm({ title: 'Apagar todos os repertórios?', body: 'Remove todos os repertórios.', action: () => { store.patch((d) => { d.repertoires = [] }); log('Todos os repertórios removidos'); toast('success', 'Repertórios removidos.') } })}><Trash2 size={13} /> Apagar repertórios</Button>
             </div>
@@ -1157,12 +1157,12 @@ export default function Admin() {
             </div>
           </Section>
 
-          <Section title="Feature flags" hint="Recursos ativados nas preferências">
+          <Section title="Recursos" hint="Recursos ativados nas preferências">
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {Object.entries(settings).filter(([, v]) => typeof v === 'boolean').slice(0, 24).map(([k, v]) => (
                 <div key={k} className="flex items-center justify-between rounded-md bg-surface-2 px-2.5 py-1.5 text-xs">
                   <span className="truncate text-text">{k}</span>
-                  <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${v ? 'bg-emerald-500/15 text-emerald-300' : 'bg-surface text-muted'}`}>{v ? 'on' : 'off'}</span>
+                  <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${v ? 'bg-emerald-500/15 text-emerald-300' : 'bg-surface text-muted'}`}>{v ? 'ativo' : 'inativo'}</span>
                 </div>
               ))}
             </div>
@@ -1180,7 +1180,7 @@ export default function Admin() {
                 { label: 'Deduplicar cifras', icon: Filter, fn: dedupeSongs, desc: 'Remove duplicatas por título+artista' },
                 { label: 'Normalizar tons', icon: Key, fn: normalizeKeys, desc: 'Padroniza grafia dos tons' },
                 { label: 'Reindexar acervo', icon: RefreshCw, fn: reindex, desc: 'Reordena por data de criação' },
-                { label: 'Restaurar seed demo', icon: Sparkles, fn: seedDemo, desc: 'Volta aos dados de demonstração' },
+                { label: 'Restaurar dados de demonstração', icon: Sparkles, fn: seedDemo, desc: 'Volta aos dados de demonstração' },
                 { label: 'Limpar cache do navegador', icon: HardDrive, fn: clearCache, desc: 'Remove caches do service worker' },
                 { label: 'Limpar aviso de storage', icon: RefreshCw, fn: resetStorageError, desc: 'Remove o alerta de cota' },
                 { label: 'Limpar fila de sync', icon: X, fn: clearPending, desc: 'Esvazia operações pendentes' },
@@ -1206,7 +1206,7 @@ export default function Admin() {
 
           <Section title="Zona de perigo" hint="Ações irreversíveis">
             <div className="flex flex-wrap gap-2">
-              <Button variant="danger" onClick={clearAll}><Trash2 size={13} /> Resetar tudo</Button>
+              <Button variant="danger" onClick={clearAll}><Trash2 size={13} /> Reiniciar tudo</Button>
               <Button variant="danger" onClick={() => setShowConfirm({ title: 'Apagar todas as cifras?', body: 'Remove todas as cifras.', action: () => { store.patch((d) => { d.songs = [] }); log('Todas as cifras removidas'); toast('success', 'Cifras removidas.') } })}><Trash2 size={13} /> Apagar cifras</Button>
               <Button variant="danger" onClick={() => setShowConfirm({ title: 'Apagar todos os repertórios?', body: 'Remove todos os repertórios.', action: () => { store.patch((d) => { d.repertoires = [] }); log('Todos os repertórios removidos'); toast('success', 'Repertórios removidos.') } })}><Trash2 size={13} /> Apagar repertórios</Button>
               <Button variant="danger" onClick={() => setShowConfirm({ title: 'Apagar todos os grupos?', body: 'Remove todos os grupos.', action: () => { store.patch((d) => { d.groups = [] }); log('Todos os grupos removidos'); toast('success', 'Grupos removidos.') } })}><Trash2 size={13} /> Apagar grupos</Button>

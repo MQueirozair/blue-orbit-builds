@@ -14,7 +14,7 @@ const TABS: { id: string; label: string }[] = [
   { id: 'view', label: 'Visualização' },
   { id: 'features', label: 'Recursos' },
   { id: 'music', label: 'Música' },
-  { id: 'scroll', label: 'Auto Scroll' },
+  { id: 'scroll', label: 'Rolagem automática' },
   { id: 'offline', label: 'Offline' },
   { id: 'advanced', label: 'Avançado' },
   { id: 'stage', label: 'Palco & Pedal' },
@@ -138,7 +138,7 @@ export default function Settings() {
     {tab === 'view' && <Group title="O que aparece na cifra">
       {toggle('showLyricsAndChords', 'Exibir acordes e letra')}
       {toggle('showUppercase', 'Letra em maiúsculas')}
-      {toggle('showPreviewOnHover', 'Pré-via ao passar o mouse')}
+      {toggle('showPreviewOnHover', 'Prévia ao passar o mouse')}
       {toggle('compactMode', 'Modo compacto')}
       {toggle('highlightCurrentSection', 'Destacar a seção atual')}
       {number('sectionNavOpacity', 'Transparência do menu de seções', 20, 100, 'Ajusta o menu flutuante de Intro, Verso e Refrão sobre a cifra. Quanto menor, mais discretos ficam os botões.')}
@@ -214,7 +214,7 @@ export default function Settings() {
         {toggle('keyboardShortcuts', 'Atalhos de teclado no visualizador')}
         {toggle('globalMetronome', 'Metrônomo no visualizador')}
         {toggle('showDiagrams', 'Diagramas na cifra')}
-        <p className="pt-2 text-xs text-muted">No visualizador: ← e → mudam de seção, Espaço avança, + e - transportam a cifra, j e k rolam a página.</p>
+        <p className="pt-2 text-xs text-muted">No visualizador: ← e → mudam de seção, Espaço avança, + e - transpõem a cifra, j e k rolam a página.</p>
       </Group>
       <Group title="Pedal e teclado">
         <p className="py-2 text-sm">Com um pedal MIDI conectado, os botões avançam ou voltam de seção. Sem pedal, as teclas abaixo fazem o mesmo:</p>
