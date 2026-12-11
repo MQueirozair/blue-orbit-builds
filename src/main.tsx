@@ -10,6 +10,7 @@ import { getSession, handleAuthCallback } from './lib/auth'
 import { restoreIdentity } from './lib/bootstrap'
 import { handleCloudAuthCallback, scheduleCloudSync, startCloudAutoSync } from './lib/cloud'
 import { loadSettings } from './lib/settings'
+import { attachTabAutocomplete } from './lib/autocomplete'
 import './styles.css'
 
 // Browser routes on web (matches the original URLs); hash routes inside Electron file://.
@@ -24,6 +25,9 @@ function render() {
     </React.StrictMode>,
   )
 }
+
+// Autocompletar com Tab em todo o app: sugestão da palavra enquanto digita.
+attachTabAutocomplete(document)
 
 // A fila offline sobe sozinha quando a conexão volta, no intervalo escolhido em Configurações.
 const syncSettings = loadSettings()
